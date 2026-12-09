@@ -3,9 +3,7 @@
 declare(strict_types=1);
 
 namespace App\Repositories;
-
 use App\Core\Database;
-
 final class ProgramRepository
 {
     public function all(string $keyword = '', string $category = '', string $mode = '', bool $includeInactive = false): array
@@ -14,7 +12,7 @@ final class ProgramRepository
         $parameters = [];
 
         if (!$includeInactive) {
-            $conditions[] = 'is_active = 1';
+            $conditions[] = "is_active = 1 AND status = 'active'";
         }
         if ($keyword !== '') {
             $conditions[] = '(title LIKE :keyword OR provider_name LIKE :keyword OR category LIKE :keyword)';
@@ -40,9 +38,16 @@ final class ProgramRepository
         return array_map([$this, 'toFrontend'], $statement->fetchAll());
     }
 
-    public function find(int $id): ?array
+    public function find(int $id, bool $includeInactive = false): ?array
     {
-        $statement = Database::connection()->prepare('SELECT * FROM programs WHERE id = :id LIMIT 1');
+        $sql = 'SELECT * FROM programs WHERE id = :id';
+
+        if (!$includeInactive) {
+            $sql .= " AND is_active = 1 AND status = 'active'";
+        }
+
+        $sql .= ' LIMIT 1';
+        $statement = Database::connection()->prepare($sql);
         $statement->execute(['id' => $id]);
         $program = $statement->fetch();
         return $program ? $this->toFrontend($program) : null;
@@ -51,11 +56,19 @@ final class ProgramRepository
     public function create(array $input, int $creatorId): array
     {
         $statement = Database::connection()->prepare(
-            'INSERT INTO programs (title, provider_name, category, description, mode, source_url, registration_url, price, duration_value, duration_unit, status, created_by)
-             VALUES (:title, :provider_name, :category, :description, :mode, :source_url, :registration_url, :price, :duration_value, :duration_unit, :status, :created_by)'
+            'INSERT INTO programs (
+                title, provider_name, category, description, mode,
+                source_url, registration_url, price, duration_value,
+                duration_unit, status, is_active, created_by
+            )
+            VALUES (
+                :title, :provider_name, :category, :description, :mode,
+                :source_url, :registration_url, :price, :duration_value,
+                :duration_unit, :status, :is_active, :created_by
+            )'
         );
         $statement->execute($this->toDatabase($input) + ['created_by' => $creatorId]);
-        return $this->find((int) Database::connection()->lastInsertId());
+        return $this->find((int) Database::connection()->lastInsertId(), true);
     }
 
     public function update(int $id, array $input): ?array
@@ -67,7 +80,7 @@ final class ProgramRepository
              WHERE id = :id'
         );
         $statement->execute($this->toDatabase($input) + ['id' => $id]);
-        return $this->find($id);
+        return $this->find($id, true);
     }
 
     public function delete(int $id): bool
@@ -79,7 +92,7 @@ final class ProgramRepository
 
     public function recommendationCatalog(string $budget, string $mode): array
     {
-        $conditions = ['is_active = 1'];
+        $conditions = ['is_active = 1', "status = 'active'"];
         $parameters = [];
         if ($budget === 'free') {
             $conditions[] = 'COALESCE(price, 0) = 0';
