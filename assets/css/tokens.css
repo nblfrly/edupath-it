@@ -1,0 +1,32 @@
+/* Design tokens: satu aksen (navy) + netral hangat. Ubah warna cukup di sini. */
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-alt: #f0f0ec;
+
+  --ink: #14181f;
+  --ink-soft: #3a424f;
+  --muted: #6a727f;
+
+  --line: #e4e4df;
+  --line-strong: #cdcdc6;
+
+  --accent: #1f3a5f;
+  --accent-hover: #16294a;
+  --accent-soft: #edf0f5;
+
+  --dark: #12161d;
+  --dark-text: #c5cad3;
+
+  --ok: #2f6b4a;     --ok-bg: #e8f1ec;
+  --warn: #85571a;   --warn-bg: #f6eedf;
+  --danger: #9b2f2f; --danger-bg: #f7e8e7;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 2px rgba(20, 24, 31, .04), 0 6px 18px rgba(20, 24, 31, .06);
+
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --container: 1180px;
+  --gutter: 5vw;
+}

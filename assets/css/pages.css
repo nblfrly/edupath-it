@@ -1,0 +1,44 @@
+/* Gaya khusus per halaman */
+
+/* Detail program & jalur */
+.price { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; }
+.facts div { display: flex; justify-content: space-between; padding: .45rem 0; font-size: .9rem; border-bottom: 1px solid var(--line); }
+.facts div:last-of-type { border: 0; }
+
+.module-list { display: grid; gap: .5rem; padding: 0; margin: 0; list-style: none; }
+.module-list li {
+  display: flex; align-items: center; gap: .75rem; padding: .7rem .85rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.step-num {
+  display: grid; place-items: center; flex: none; width: 26px; height: 26px;
+  font-size: .8rem; font-weight: 600; color: #fff; background: var(--accent); border-radius: 50%;
+}
+.steps { display: grid; gap: 1rem; }
+.steps > div { display: flex; gap: .75rem; }
+.pathway-hero { display: flex; align-items: center; gap: 1.25rem; }
+.pathway-hero .placeholder { flex: 0 0 80px; min-height: 80px; }
+.pathway-hero h1 { margin-bottom: .25rem; }
+.mini-link { display: block; margin-bottom: .5rem; }
+
+/* Review CV */
+.stepper { display: flex; gap: 1.5rem; margin: 1rem 0; font-size: .9rem; color: var(--muted); }
+.stepper .is-active { color: var(--accent); font-weight: 700; }
+.dropzone { padding: 1.75rem; text-align: center; background: var(--bg); border: 2px dashed var(--line-strong); border-radius: var(--radius); }
+.dropzone.is-over { background: var(--accent-soft); border-color: var(--accent); }
+.dropzone label { display: inline-block; margin: 0; }
+.file-badge { margin-right: .4rem; padding: .1rem .4rem; font-size: .7rem; font-weight: 700; background: var(--surface-alt); border: 1px solid var(--line); border-radius: 4px; }
+
+.aspect { display: grid; grid-template-columns: 200px 1fr 60px; gap: .75rem; align-items: center; margin: .6rem 0; font-size: .9rem; }
+.suggestion { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
+.suggestion:last-child { border-bottom: 0; }
+.score-card { display: flex; align-items: center; gap: 1.25rem; }
+.score-card .score { flex: 0 0 130px; }
+
+/* Admin */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.stats b { display: block; font-size: 1.8rem; letter-spacing: -.02em; }
+.chart { display: flex; align-items: flex-end; gap: .75rem; height: 170px; padding-top: 1rem; margin-bottom: 1.5rem; }
+.chart div { position: relative; flex: 1; min-height: 4px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.chart small { position: absolute; bottom: -1.4rem; left: 0; right: 0; text-align: center; color: var(--muted); }
+.quick-actions { display: grid; gap: .5rem; margin-top: .75rem; }

@@ -1,0 +1,125 @@
+/* Komponen UI yang dipakai ulang di banyak halaman */
+
+/* Card */
+.card {
+  padding: 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.card--dashed { border-style: dashed; background: transparent; }
+a.card, .program-card, .pathway-card { transition: box-shadow .2s, border-color .2s, transform .2s; }
+a.card:hover, .program-card:hover, .pathway-card:hover {
+  border-color: var(--line-strong); box-shadow: var(--shadow);
+}
+
+/* Button */
+.btn {
+  display: inline-block; padding: .6rem 1.1rem;
+  font: inherit; font-weight: 600; text-align: center; cursor: pointer;
+  color: #fff; background: var(--accent);
+  border: 1px solid var(--accent); border-radius: 8px;
+  transition: background .15s, border-color .15s;
+}
+.btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn--ghost { color: var(--ink); background: var(--surface); border-color: var(--line-strong); }
+.btn--ghost:hover { background: var(--surface-alt); border-color: var(--line-strong); }
+.btn--danger { background: var(--danger); border-color: var(--danger); }
+.btn--danger:hover { background: #7f2424; border-color: #7f2424; }
+.btn--sm { padding: .4rem .85rem; font-size: .88rem; }
+.btn--block { display: block; width: 100%; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Tag & status */
+.tag {
+  display: inline-block; margin: 0 .25rem .25rem 0; padding: .1rem .65rem;
+  font-size: .75rem; font-weight: 500; color: var(--ink-soft);
+  background: var(--surface-alt); border: 1px solid var(--line); border-radius: 99px;
+}
+a.tag:hover { border-color: var(--line-strong); color: var(--ink); }
+.tag--ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+.tag--warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+.tag--off { color: var(--danger); background: var(--danger-bg); border-color: transparent; }
+
+/* Placeholder gambar */
+.placeholder {
+  display: grid; place-items: center; min-height: 120px;
+  font-size: .8rem; color: #9a9a92; border-radius: var(--radius-sm);
+  background: repeating-linear-gradient(135deg, #ededE8 0 10px, #f3f3ef 10px 20px);
+}
+
+/* Alert */
+.alert { margin: .6rem 0; padding: .65rem .85rem; font-size: .9rem; border-radius: var(--radius-sm); }
+.alert--error { color: var(--danger); background: var(--danger-bg); }
+.alert--info { color: var(--ink-soft); background: var(--accent-soft); }
+
+/* Baris fleksibel generik */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.row > * { flex: 1; min-width: 140px; }
+.row > .btn, .row > .u-fit { flex: 0 0 auto; min-width: 0; white-space: nowrap; }
+
+/* Form pencarian */
+.search-form { display: flex; flex-wrap: wrap; gap: .5rem; max-width: 760px; }
+.search-form input { flex: 2; min-width: 200px; }
+.search-form select { flex: 1; min-width: 140px; }
+.search-form .btn { flex: 0; }
+.search-form--wide { max-width: none; }
+
+/* Pager */
+.pager { display: flex; justify-content: center; gap: .4rem; margin: 1.5rem 0; }
+.pager button {
+  padding: .35rem .8rem; font: inherit; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.pager button:hover { border-color: var(--line-strong); }
+.pager button.is-active { color: #fff; background: var(--accent); border-color: var(--accent); }
+
+/* Kartu program */
+.program-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.program-card .placeholder { border-radius: 0; min-height: 130px; }
+.program-card__body { display: flex; flex-direction: column; flex: 1; gap: .35rem; padding: 1rem; }
+.program-card__meta { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); }
+.program-card__meta b { color: var(--ink); }
+.program-card .btn { margin-top: auto; }
+.program-card--row { flex-direction: row; }
+.program-card--row .placeholder { flex: none; width: 190px; min-height: 0; }
+
+/* Kartu jalur */
+.pathway-card { display: flex; flex-direction: column; gap: .4rem; }
+.pathway-card h3 { margin-bottom: .25rem; }
+.pathway-card__more { margin-top: auto; font-size: .88rem; font-weight: 600; color: var(--accent); }
+
+/* Filter sisi */
+.filter h3 { margin: 1.1rem 0 .3rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.filter label { display: flex; align-items: center; gap: .5rem; margin: .25rem 0; font-weight: 400; }
+.filter input { width: auto; }
+
+/* Progress & skor */
+.progress { height: 8px; overflow: hidden; background: var(--surface-alt); border-radius: 99px; }
+.progress i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
+.score {
+  display: grid; place-items: center; width: 130px; height: 130px;
+  font-size: 2.4rem; font-weight: 700; border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--s) * 1%), var(--surface-alt) 0);
+}
+.score span { display: grid; place-items: center; width: 104px; height: 104px; background: var(--surface); border-radius: 50%; }
+
+/* Tabel */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { padding: .7rem .85rem; text-align: left; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--surface-alt); }
+td button { padding: 0 .35rem; font: inherit; color: var(--accent); background: none; border: 0; cursor: pointer; }
+td button:hover { text-decoration: underline; }
+td button.is-danger { color: var(--danger); }
+
+/* Dialog & toast */
+dialog { max-width: 400px; padding: 1.4rem; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(18, 22, 29, .45); }
+.toast {
+  position: fixed; bottom: 1.2rem; left: 50%; z-index: 30;
+  padding: .65rem 1.1rem; color: #fff; background: var(--dark); border-radius: 8px;
+  transform: translate(-50%, 140%); transition: transform .25s;
+}
+.toast.is-visible { transform: translate(-50%, 0); }
