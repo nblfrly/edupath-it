@@ -21,12 +21,22 @@ const panel = ref(null)
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
-const stages = ['Dasar komputer', 'Jaringan komputer', 'Keamanan sistem', 'Analisis ancaman']
+const stages = {
+  'frontend-developer': ['Fondasi web', 'Layout dan interaksi', 'JavaScript dan alat kerja', 'Vue dan TypeScript', 'Kualitas dan rilis'],
+  'backend-developer': ['Fondasi server', 'Pemrograman dan data', 'Transaksi dan akses', 'API dan pengujian', 'Operasional layanan'],
+  'cybersecurity-analyst': ['Dasar komputer', 'Jaringan komputer', 'Keamanan sistem', 'Analisis ancaman'],
+}
+const projects = {
+  'frontend-developer': 'Buat katalog responsif dengan Vue. Tambahkan pencarian, filter, halaman detail, dan pengujian navigasi keyboard.',
+  'backend-developer': 'Bangun REST API katalog dengan sesi, validasi, dan akses admin. Jalankan di Docker dan uji pemulihan database.',
+  'cybersecurity-analyst': 'Susun laporan insiden dari log latihan. Buat kronologi, nilai dampak, lalu usulkan langkah pemulihan dan pencegahan.',
+}
 const groups = []
-for (let i = 0; i < (path?.topics.length ?? 0); i += 6) {
+const groupSize = stages[path?.slug]?.length === 5 ? 5 : 6
+for (let i = 0; i < (path?.topics.length ?? 0); i += groupSize) {
   groups.push({
-    name: path.slug === 'cybersecurity-analyst' ? stages[i / 6] : path.name,
-    topics: path.topics.slice(i, i + 6),
+    name: stages[path.slug]?.[i / groupSize] ?? path.name,
+    topics: path.topics.slice(i, i + groupSize),
   })
 }
 
@@ -100,12 +110,9 @@ function skip() {
             </button>
           </div>
         </div>
-        <details v-if="path.slug === 'cybersecurity-analyst'" class="finish">
+        <details v-if="projects[path.slug]" class="finish">
           <summary>Proyek akhir</summary>
-          <p>
-            Susun laporan insiden dari log latihan. Buat kronologi, nilai dampak, lalu usulkan
-            langkah pemulihan dan pencegahan.
-          </p>
+          <p>{{ projects[path.slug] }}</p>
         </details>
         <div v-else-if="entry?.percent === 100" class="finish">Jalur selesai</div>
       </div>

@@ -11,6 +11,8 @@ services:
       DB_NAME: ${DB_NAME:?Isi DB_NAME di .env}
       DB_USER: ${DB_USER:?Isi DB_USER di .env}
       DB_PASSWORD: ${DB_PASSWORD:?Isi DB_PASSWORD di .env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
     depends_on:
       db:
         condition: service_healthy
@@ -27,6 +29,7 @@ services:
       - ./database/01_skema.sql:/docker-entrypoint-initdb.d/01_skema.sql:ro
       - ./docs/erd/02_data.sql:/docker-entrypoint-initdb.d/02_data.sql:ro
       - ./database/migrations/003_roadmaps.sql:/docker-entrypoint-initdb.d/03_roadmaps.sql:ro
+      - ./database/migrations/004_web_roadmaps.sql:/docker-entrypoint-initdb.d/04_web_roadmaps.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1 FROM programs LIMIT 1'"]
       interval: 5s

@@ -41,7 +41,7 @@ async function remove(row) {
       <p>{{ result.name }} / {{ result.created_at }}</p>
       <section class="panel">
         <h2>{{ Number(result.average_score) }} / 100</h2>
-        <p>Rata-rata skor dari kriteria yang diperiksa.</p>
+        <p>{{ result.feedback.method === 'gemini' ? 'Google Gemini' : 'Review lokal' }} · Rata-rata skor kriteria.</p>
         <progress :value="result.average_score" max="100" aria-label="Skor CV" />
         <p v-if="result.feedback.summary">{{ result.feedback.summary }}</p>
         <p v-for="point in result.feedback.strengths" :key="point">{{ point }}</p>

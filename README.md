@@ -6,7 +6,9 @@ Beranda, katalog, progres, akun, riwayat CV dan pengelolaan program menggunakan 
 
 Daftar dengan email untuk mencoba beranda pengguna baru. Buka Roadmap, pilih jalur dan tekan **Mulai roadmap**. Setelah memilih atau menyelesaikan topik, buka beranda untuk melanjutkan. Gunakan menu akun untuk melihat riwayat atau keluar.
 
-Review CV membaca PDF teks maksimal 4 MB di browser dan mengirim teks ke API lokal. Penilaian berbasis aturan meliputi kelengkapan, kata kunci jalur dan bukti pekerjaan. Skor mengukur indikator yang terdeteksi. Server menyimpan hasil dan saran hingga lima entri per akun. Gunakan PDF sintetis saat demo.
+Review CV membaca PDF teks maksimal 4 MB di browser. Mode lokal memakai aturan dan kata kunci. Mode Gemini mengirim teks CV dan jalur melalui PHP ke Google setelah persetujuan pengguna. Server menyimpan hingga lima hasil per akun. Gunakan PDF sintetis saat demo.
+
+Untuk mengaktifkan Gemini, isi `GEMINI_API_KEY` di `.env` dan jalankan `docker compose up -d --no-deps web`. Model dapat diubah melalui `GEMINI_MODEL`. Jangan simpan kunci di Vue atau Git.
 
 Untuk demo admin lokal gunakan akun admin dari [data contoh](docs/erd/02_data.sql). Jangan gunakan akun bawaan di server publik. Menghapus program mengarsipkannya dari katalog.
 
@@ -248,10 +250,11 @@ Pembagian tugas dapat disesuaikan berdasarkan kebutuhan pengembangan dan kesepak
 
 ## Pembaruan volume lama dan uji lokal
 
-Volume baru otomatis menjalankan migrasi 003. Untuk volume lama dengan skema lengkap, jalankan perintah PowerShell berikut sekali sebelum memulai web versi baru.
+Volume baru otomatis menjalankan migrasi 003 dan 004. Untuk volume lama dengan skema lengkap, jalankan perintah PowerShell berikut sekali sebelum memulai web versi baru.
 
 ```powershell
 Get-Content database/migrations/003_roadmaps.sql -Raw | docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" "$MYSQL_DATABASE"'
+Get-Content database/migrations/004_web_roadmaps.sql -Raw | docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" "$MYSQL_DATABASE"'
 docker compose up -d --build --no-deps web
 node tests/health.mjs
 node tests/spa.mjs

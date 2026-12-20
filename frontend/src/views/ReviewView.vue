@@ -9,6 +9,8 @@ import { progress } from '../services/session'
 const router = useRouter()
 const path = ref(progress.value[0]?.path.id ?? '')
 const count = ref(2)
+const method = ref('local')
+const consent = ref(false)
 const file = ref(null)
 const busy = ref(false)
 const error = ref('')
@@ -28,21 +30,43 @@ async function readPdf(pdf) {
       const content = await page.getTextContent()
       text += content.items.map((item) => item.str).join(' ') + '\n'
     }
-    if (text.trim().length < 40) throw new Error()
-    return text
-  } catch {
-    throw new Error('Teks CV tidak terbaca. Gunakan PDF berisi teks tanpa kata sandi.')
+    return text.trim().length >= 40 ? text : ''
+  } catch (e) {
+    throw new Error(e.name === 'PasswordException'
+      ? 'Gunakan PDF tanpa kata sandi.'
+      : 'PDF gagal dibuka. Periksa file atau ekspor ulang ke PDF.')
   } finally {
     await task.destroy()
   }
+}
+
+function encodePdf(pdf) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result.split(',')[1])
+    reader.onerror = () => reject(new Error('File gagal dibaca.'))
+    reader.readAsDataURL(pdf)
+  })
 }
 
 async function submit() {
   busy.value = true
   error.value = ''
   try {
-    const text = await readPdf(file.value.files[0])
-    const result = await api('reviews', 'POST', { path: path.value, count: count.value, text })
+    const pdf = file.value.files[0]
+    const text = await readPdf(pdf)
+    const document = { text }
+    if (!text) {
+      if (method.value !== 'gemini') {
+        throw new Error('Teks terlalu sedikit untuk review lokal. Pilih Google Gemini untuk PDF gambar atau gunakan PDF dengan teks yang bisa disalin.')
+      }
+      if (!confirm('Teks tidak cukup terbaca. Kirim seluruh file PDF, termasuk gambar dan data pribadi di dalamnya, ke Google Gemini melalui server EduPath untuk review ini?')) return
+      document.pdf = await encodePdf(pdf)
+      document.pdfConsent = true
+    }
+    const result = await api('reviews', 'POST', {
+      path: path.value, count: count.value, ...document, method: method.value, consent: consent.value,
+    })
     await router.push('/review-cv/' + result.id)
   } catch (e) {
     error.value = e.message
@@ -59,7 +83,7 @@ async function submit() {
       <label class="panel">
         <strong class="actions"><Upload :size="18" /> Unggah CV dalam PDF</strong>
         <span class="muted">Satu dokumen, maksimal 4 MB</span>
-        <input ref="file" required type="file" accept=".pdf,application/pdf" />
+        <input ref="file" required type="file" accept=".pdf,application/pdf" :disabled="busy" @change="consent = false" />
       </label>
       <label
         >Jalur tujuan
@@ -76,13 +100,29 @@ async function submit() {
           <option :value="3">3 · Tambah bukti pekerjaan</option>
         </select>
       </label>
-      <small class="muted"
-        >Pemeriksaan memakai aturan dan kata kunci. Browser mengirim teks CV ke server EduPath.
-        Hanya skor dan saran yang disimpan, maksimal lima hasil.</small
-      >
+      <label>Metode review
+        <select v-model="method" :disabled="busy" @change="consent = false">
+          <option value="local">Lokal · Aturan dan kata kunci</option>
+          <option value="gemini">Google Gemini · Analisis AI</option>
+        </select>
+      </label>
+      <label v-if="method === 'gemini'" class="consent">
+        <input v-model="consent" type="checkbox" required />
+        Saya setuju seluruh teks CV dan jalur tujuan dikirim ke Google Gemini.
+        Hapus informasi sensitif dari PDF sebelum mengunggah.
+      </label>
+      <small class="muted">EduPath menyimpan maksimal lima hasil review. File PDF tidak disimpan.</small>
       <p role="alert" v-if="error">{{ error }}</p>
       <button class="btn" :disabled="busy">{{ busy ? 'Memeriksa…' : 'Mulai review' }}</button>
       <RouterLink class="link" to="/riwayat">Riwayat review</RouterLink>
     </form>
   </div>
 </template>
+
+<style scoped>
+.stack .consent {
+  display: flex;
+  align-items: baseline;
+  font-size: 0.875rem;
+}
+</style>

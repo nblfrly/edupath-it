@@ -5,7 +5,7 @@ export async function api(path, method = 'GET', data) {
       method,
       headers: { 'Content-Type': 'application/json', 'X-EduPath': 'web' },
       body: JSON.stringify(data),
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(data?.method === 'gemini' ? 95000 : 12000),
     })
   } catch {
     throw new Error('Server tidak dapat dijangkau. Coba lagi.')
