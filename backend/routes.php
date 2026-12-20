@@ -2,7 +2,23 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/modules/auth.php';
+require_once __DIR__ . '/modules/catalog.php';
+require_once __DIR__ . '/modules/progress.php';
+require_once __DIR__ . '/modules/reviews.php';
+
 return [
+    '/api/session' => [
+        'GET' => fn() => ['user' => profile()],
+        'POST' => fn() => authenticate(false),
+        'DELETE' => 'logout',
+    ],
+    '/api/users' => ['POST' => fn() => authenticate(true)],
+    '/api/catalog' => ['GET' => 'catalog'],
+    '/api/progress' => ['PUT' => 'updateProgress'],
+    '/api/reviews' => ['GET' => 'reviews', 'POST' => 'reviewCv', 'DELETE' => 'deleteReview'],
+    '/api/admin' => ['GET' => 'dashboard'],
+    '/api/admin/programs' => ['POST' => 'saveProgram', 'PUT' => 'saveProgram', 'DELETE' => 'archiveProgram'],
     '/api/health' => [
         'GET' => static fn(): array => ['status' => 'ok', 'service' => 'web'],
     ],

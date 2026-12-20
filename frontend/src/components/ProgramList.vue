@@ -1,9 +1,9 @@
 <script setup>
+import { ArrowRight } from '@lucide/vue'
 defineProps({ programs: { type: Array, required: true } })
 </script>
 
 <template>
-  <p class="mute" role="status">{{ programs.length }} program contoh · Data simulasi</p>
   <div v-if="programs.length" class="grid g3">
     <RouterLink
       v-for="program in programs"
@@ -11,19 +11,36 @@ defineProps({ programs: { type: Array, required: true } })
       class="card"
       :to="'/program/' + program.id"
     >
-      <span class="tag">{{ program.category }}</span>
+      <span class="eyebrow">{{ program.category }}</span>
       <h3>{{ program.title }}</h3>
-      <span>{{ program.provider_name }}</span>
+      <p>{{ program.provider_name }}</p>
+      <div class="row">
+        {{ program.mode }}
+        <span class="link actions">Lihat detail <ArrowRight :size="16" /></span>
+      </div>
     </RouterLink>
   </div>
-  <p v-else>
-    Tidak ada program yang cocok.
-    <RouterLink class="more" to="/program">Lihat semua program</RouterLink>
+  <p v-else role="status">
+    Tidak ada program yang cocok. <RouterLink class="link" to="/program">Lihat semua</RouterLink>
   </p>
 </template>
 
 <style scoped>
-.mute {
-  color: var(--muted);
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+}
+
+h3 {
+  margin: 1rem 0 0.375rem;
+  font-size: 1.1875rem;
+}
+
+.row {
+  margin-top: auto;
+  padding: 1rem 0 0;
+  font-size: 0.875rem;
+  text-transform: capitalize;
 }
 </style>

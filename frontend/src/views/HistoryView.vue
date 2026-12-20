@@ -1,0 +1,74 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { FileText } from '@lucide/vue'
+import { api } from '../services/api'
+import NotFoundView from './NotFoundView.vue'
+
+const route = useRoute()
+const rows = ref([])
+const loading = ref(true)
+const error = ref('')
+const result = computed(() => rows.value.find((row) => row.id === Number(route.params.id)))
+
+onMounted(async () => {
+  try {
+    rows.value = await api('reviews')
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
+})
+
+async function remove(row) {
+  if (!confirm('Hapus hasil review ' + row.name + ' dari riwayat?')) return
+  try {
+    await api('reviews', 'DELETE', { id: row.id })
+    rows.value = rows.value.filter((item) => item.id !== row.id)
+  } catch (e) {
+    error.value = e.message
+  }
+}
+</script>
+
+<template>
+  <div class="page narrow">
+    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="loading">Memuat hasil…</p>
+    <template v-else-if="result">
+      <h1>Hasil review CV</h1>
+      <p>{{ result.name }} / {{ result.created_at }}</p>
+      <section class="panel">
+        <h2>{{ Number(result.average_score) }} / 100</h2>
+        <p>Rata-rata skor dari kriteria yang diperiksa.</p>
+        <progress :value="result.average_score" max="100" aria-label="Skor CV" />
+        <p v-if="result.feedback.summary">{{ result.feedback.summary }}</p>
+        <p v-for="point in result.feedback.strengths" :key="point">{{ point }}</p>
+        <p v-for="tip in result.feedback.improvements" :key="tip">{{ tip }}</p>
+        <span v-if="result.feedback.skills?.length"
+          >Topik terdeteksi · {{ result.feedback.skills.join(', ') }}</span
+        >
+      </section>
+      <section v-for="check in result.feedback.checks" :key="check.name">
+        <h2>{{ check.name }} · {{ check.score }}/100</h2>
+        <p v-for="tip in check.tips" :key="tip">{{ tip }}</p>
+        <p v-if="!check.tips.length">Semua indikator bagian ini terdeteksi.</p>
+      </section>
+      <section><RouterLink class="link" to="/riwayat">Lihat riwayat</RouterLink></section>
+    </template>
+    <NotFoundView v-else-if="route.params.id && !error" />
+    <template v-else>
+      <h1>Riwayat review</h1>
+      <p>{{ rows.length }} dari 5 hasil tersimpan di akunmu.</p>
+      <div v-for="row in rows" :key="row.id" class="row">
+        <RouterLink class="actions link" :to="'/review-cv/' + row.id">
+          <FileText :size="18" /> {{ row.name }} · {{ Number(row.average_score) }}/100 ·
+          {{ row.created_at.slice(0, 10) }}
+        </RouterLink>
+        <button class="bare danger" @click="remove(row)">Hapus</button>
+      </div>
+    </template>
+    <section><RouterLink class="btn" to="/review-cv">Review CV baru</RouterLink></section>
+  </div>
+</template>

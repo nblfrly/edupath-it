@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+function field(array $input, string $key, int $limit): string
+{
+    $value = $input[$key] ?? null;
+    if (!is_string($value) || trim($value) === '' || strlen($value) > $limit) {
+        fail(422, 'INVALID_FIELD', "Periksa isian $key (maksimal $limit byte).");
+    }
+    return trim($value);
+}
+
 function jsonInput(): array
 {
     $type = explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0];

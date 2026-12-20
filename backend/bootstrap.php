@@ -8,6 +8,13 @@ require_once __DIR__ . '/helpers/response.php';
 require_once __DIR__ . '/helpers/session.php';
 require_once __DIR__ . '/helpers/validation.php';
 
+function query(string $sql, array $values = []): PDOStatement
+{
+    $statement = database()->prepare($sql);
+    $statement->execute($values);
+    return $statement;
+}
+
 set_exception_handler(static function (Throwable $error): void {
     error_log(sprintf(
         '%s (%s) at %s:%d',

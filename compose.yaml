@@ -26,6 +26,7 @@ services:
       - mysql_data:/var/lib/mysql
       - ./database/01_skema.sql:/docker-entrypoint-initdb.d/01_skema.sql:ro
       - ./docs/erd/02_data.sql:/docker-entrypoint-initdb.d/02_data.sql:ro
+      - ./database/migrations/003_roadmaps.sql:/docker-entrypoint-initdb.d/03_roadmaps.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1 FROM programs LIMIT 1'"]
       interval: 5s

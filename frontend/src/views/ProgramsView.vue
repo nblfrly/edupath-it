@@ -1,35 +1,49 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ProgramList from '../components/ProgramList.vue'
 import SearchBar from '../components/SearchBar.vue'
-import { programs } from '../services/demo.js'
+import { programs } from '../services/catalog'
 
 const route = useRoute()
+const category = ref('')
+const categories = computed(() => [...new Set(programs.map((p) => p.category))])
 const results = computed(() => {
   const term = String(route.query.q ?? '').toLowerCase()
-  const slug = route.query.pathway
-
-  return programs.filter((program) => {
-    if (slug && !program.pathways.some((pathway) => pathway.slug === slug)) {
+  return programs.filter((p) => {
+    if (category.value && p.category !== category.value) return false
+    if (route.query.pathway && !p.pathways.some((path) => path.slug === route.query.pathway))
       return false
-    }
-
-    const names = [
-      program.title,
-      program.provider_name,
-      ...program.pathways.map((pathway) => pathway.name),
+    const fields = [
+      p.title,
+      p.provider_name,
+      p.category,
+      ...p.pathways.flatMap((path) => [path.name, ...path.topics.map((t) => t.name)]),
     ]
-    return names.some((name) => name.toLowerCase().includes(term))
+    return fields.some((name) => name.toLowerCase().includes(term))
   })
 })
 </script>
 
 <template>
-  <div class="wrap">
-    <h1>Direktori program</h1>
+  <div class="page">
+    <h1>Cari program belajar</h1>
+    <p>Temukan kursus, bootcamp, dan pelatihan.</p>
     <SearchBar />
-    <h2 class="sec-h">Hasil pencarian</h2>
-    <ProgramList :programs="results" />
+    <div class="actions">
+      <button
+        v-for="option in ['', ...categories]"
+        :key="option"
+        class="outline"
+        :aria-pressed="option === category"
+        @click="category = option"
+      >
+        {{ option || 'Semua' }}
+      </button>
+    </div>
+    <section>
+      <p role="status">{{ results.length }} program ditemukan</p>
+      <ProgramList :programs="results" />
+    </section>
   </div>
 </template>

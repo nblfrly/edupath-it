@@ -1,24 +1,279 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { Check, ArrowUpRight, List, Network } from '@lucide/vue'
 import { useRoute } from 'vue-router'
-import { pathways, programs } from '../services/demo.js'
+import { pathways, programs, external } from '../services/catalog'
+import { user, progress, track } from '../services/session'
 import ProgramList from '../components/ProgramList.vue'
 import NotFoundView from './NotFoundView.vue'
 
 const route = useRoute()
-const path = computed(() => pathways.find((pathway) => pathway.slug === route.params.slug))
-const relatedPrograms = computed(() =>
-  programs.filter((program) => program.pathways.includes(path.value)),
+const path = pathways.find((p) => p.slug === route.params.slug)
+const related = programs.filter((p) => p.pathways.includes(path))
+const entry = computed(() => progress.value.find((item) => item.path === path))
+const selected = ref(
+  path?.topics.find((t) => t.id === Number(route.query.topik)) ??
+    entry.value?.next ??
+    path?.topics[0],
 )
+const list = ref(false)
+const panel = ref(null)
+const busy = ref(false)
+const error = ref('')
+const notice = ref('')
+const stages = ['Dasar komputer', 'Jaringan komputer', 'Keamanan sistem', 'Analisis ancaman']
+const groups = []
+for (let i = 0; i < (path?.topics.length ?? 0); i += 6) {
+  groups.push({
+    name: path.slug === 'cybersecurity-analyst' ? stages[i / 6] : path.name,
+    topics: path.topics.slice(i, i + 6),
+  })
+}
+
+function completed(topic) {
+  return entry.value?.done.includes(topic)
+}
+
+async function save(topic, done) {
+  busy.value = true
+  error.value = ''
+  try {
+    await track(topic.id, done)
+    notice.value = done === undefined ? 'Topik tersimpan.' : 'Progres diperbarui.'
+    if (done && entry.value.next) selected.value = entry.value.next
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    busy.value = false
+  }
+}
+
+function select(topic) {
+  selected.value = topic
+  notice.value = ''
+  if (entry.value && !completed(topic)) save(topic)
+  if (window.innerWidth <= 800) panel.value.scrollIntoView({ block: 'start' })
+}
+
+function skip() {
+  const index = path.topics.indexOf(selected.value)
+  const order = [...path.topics.slice(index + 1), ...path.topics.slice(0, index)]
+  const next = order.find((t) => !completed(t))
+  if (next) select(next)
+  else notice.value = 'Tidak ada topik lain yang tersisa.'
+}
 </script>
 
 <template>
-  <div v-if="path" class="wrap">
-    <RouterLink class="crumb" to="/jalur">← Semua jalur</RouterLink>
+  <div v-if="path" class="page">
+    <RouterLink class="crumb" to="/jalur">Roadmap</RouterLink> / {{ path.name }}
     <h1>{{ path.name }}</h1>
-    <p>{{ path.description }}</p>
-    <h2>Program terkait</h2>
-    <ProgramList :programs="relatedPrograms" />
+    <p>
+      {{ entry?.done.length ?? 0 }} dari {{ path.topics.length }} topik selesai ·
+      {{ entry?.percent ?? 0 }}%
+    </p>
+    <progress :value="entry?.percent ?? 0" max="100" aria-label="Progres jalur" />
+    <div class="actions">
+      <button class="outline actions" :aria-pressed="!list" @click="list = false">
+        <Network :size="16" /> Peta
+      </button>
+      <button class="outline actions" :aria-pressed="list" @click="list = true">
+        <List :size="16" /> Daftar
+      </button>
+      <small class="muted">Selesai / Dipelajari / Belum dimulai</small>
+    </div>
+    <section v-if="selected" class="roadmap">
+      <div :class="{ map: !list }">
+        <div v-for="(group, i) in groups" :key="i" class="stage">
+          <h2>0{{ i + 1 }} · {{ group.name }}</h2>
+          <div class="topics">
+            <button
+              v-for="topic in group.topics"
+              :key="topic.id"
+              :disabled="busy"
+              :class="{ done: completed(topic) }"
+              :aria-pressed="selected === topic"
+              @click="select(topic)"
+            >
+              <Check v-if="completed(topic)" :size="16" aria-label="Selesai" />
+              {{ topic.name }}
+            </button>
+          </div>
+        </div>
+        <details v-if="path.slug === 'cybersecurity-analyst'" class="finish">
+          <summary>Proyek akhir</summary>
+          <p>
+            Susun laporan insiden dari log latihan. Buat kronologi, nilai dampak, lalu usulkan
+            langkah pemulihan dan pencegahan.
+          </p>
+        </details>
+        <div v-else-if="entry?.percent === 100" class="finish">Jalur selesai</div>
+      </div>
+      <aside ref="panel" class="panel">
+        <p class="eyebrow">
+          {{ completed(selected) ? 'Selesai' : entry ? 'Sedang dipelajari' : 'Detail topik' }}
+        </p>
+        <h2>{{ selected.name }}</h2>
+        <p>{{ selected.description }}</p>
+        <h3>Sumber belajar</h3>
+        <a
+          class="link actions"
+          target="_blank"
+          rel="noopener noreferrer"
+          :href="
+            external(selected.resource_url) ||
+            'https://www.coursera.org/search?query=' + encodeURIComponent(selected.name)
+          "
+        >
+          {{ external(selected.resource_url) ? 'Buka materi' : 'Cari materi di Coursera' }}
+          <ArrowUpRight :size="16" />
+        </a>
+        <template v-if="related.length">
+          <h3>Program terkait</h3>
+          <RouterLink class="link" :to="'/program/' + related[0].id"
+            >{{ related[0].title }} →</RouterLink
+          >
+        </template>
+        <div class="stack">
+          <RouterLink
+            v-if="!user"
+            class="btn"
+            :to="{ path: '/masuk', query: { next: route.path + '?topik=' + selected.id } }"
+          >
+            Masuk untuk mulai
+          </RouterLink>
+          <button v-else-if="!entry" class="btn" :disabled="busy" @click="save(selected)">
+            Mulai roadmap
+          </button>
+          <template v-else>
+            <button class="btn" :disabled="busy" @click="save(selected, !completed(selected))">
+              {{ completed(selected) ? 'Batalkan selesai' : 'Tandai selesai' }}
+            </button>
+            <button v-if="entry.next" class="bare" :disabled="busy" @click="skip">
+              Lewati topik
+            </button>
+          </template>
+        </div>
+        <p v-if="error" role="alert">{{ error }}</p>
+        <small role="status">{{ notice }}</small>
+      </aside>
+    </section>
+    <p v-else>Materi jalur ini belum tersedia.</p>
+    <section>
+      <h2>Program belajar</h2>
+      <ProgramList :programs="related" />
+    </section>
   </div>
   <NotFoundView v-else />
 </template>
+
+<style scoped>
+h1 {
+  margin-top: 1rem;
+}
+h3 {
+  margin: 1.5rem 0 0.5rem;
+}
+.roadmap {
+  display: grid;
+  grid-template-columns: 2fr minmax(300px, 1fr);
+  gap: 4vw;
+  align-items: start;
+}
+aside {
+  position: sticky;
+  top: 6rem;
+  scroll-margin-top: 6rem;
+}
+.stage {
+  padding: 1.25rem 0;
+}
+.stage h2,
+.finish {
+  font-size: 1rem;
+  margin-bottom: 1.25rem;
+}
+.topics {
+  display: grid;
+  gap: 0.75rem;
+}
+.topics button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  text-align: left;
+}
+.map .stage,
+.map .topics {
+  background: linear-gradient(var(--field-border), var(--field-border)) center / 1px 100% no-repeat;
+}
+.map h2,
+.finish {
+  background: var(--button);
+  color: white;
+  padding: 0.8rem;
+  width: fit-content;
+  margin-inline: auto;
+  border-radius: var(--control-radius);
+  text-align: center;
+}
+.map .topics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18%;
+  grid-auto-rows: 1fr;
+}
+.map button {
+  position: relative;
+  justify-content: center;
+  text-align: center;
+}
+.map button::before {
+  content: '';
+  position: absolute;
+  width: 23%;
+  left: 100%;
+  border-top: 1px solid var(--field-border);
+}
+.map button:nth-child(even)::before {
+  left: auto;
+  right: 100%;
+}
+.topics .done {
+  background: color-mix(in srgb, #27ba83 14%, var(--surface));
+  border-color: #45997a;
+}
+.topics button:hover,
+.topics button[aria-pressed='true'] {
+  outline: 2px solid var(--primary);
+  background: var(--avatar);
+  color: var(--primary);
+}
+.finish {
+  color: var(--primary);
+  background: var(--avatar);
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.finish p {
+  max-width: 48ch;
+  margin: 1rem auto 0;
+}
+@media (max-width: 800px) {
+  .roadmap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  aside {
+    position: static;
+  }
+  .map button {
+    padding: 0.625rem 0.25rem;
+    font-size: 0.8125rem;
+  }
+}
+</style>

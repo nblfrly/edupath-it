@@ -2,7 +2,13 @@
 
 EduPath IT membantu mahasiswa menjelajahi jalur karier IT dan menemukan bootcamp, beasiswa, serta pelatihan yang relevan.
 
-**Tahap 1 selesai.** Beranda, direktori, pencarian dan halaman jalur karier memakai [data simulasi](frontend/src/services/demo.js). API PHP sudah bisa memeriksa koneksi MySQL. Integrasi direktori dengan database, autentikasi, CRUD admin, progres belajar dan review CV masih dalam rencana.
+Beranda, katalog, progres, akun, riwayat CV dan pengelolaan program menggunakan API PHP dan MySQL. Data bawaan adalah data demonstrasi. Tautan contoh dari example.com disembunyikan. Admin dapat memasukkan tautan resmi penyedia melalui editor program.
+
+Daftar dengan email untuk mencoba beranda pengguna baru. Buka Roadmap, pilih jalur dan tekan **Mulai roadmap**. Setelah memilih atau menyelesaikan topik, buka beranda untuk melanjutkan. Gunakan menu akun untuk melihat riwayat atau keluar.
+
+Review CV membaca PDF teks maksimal 4 MB di browser dan mengirim teks ke API lokal. Penilaian berbasis aturan meliputi kelengkapan, kata kunci jalur dan bukti pekerjaan. Skor mengukur indikator yang terdeteksi. Server menyimpan hasil dan saran hingga lima entri per akun. Gunakan PDF sintetis saat demo.
+
+Untuk demo admin lokal gunakan akun admin dari [data contoh](docs/erd/02_data.sql). Jangan gunakan akun bawaan di server publik. Menghapus program mengarsipkannya dari katalog.
 
 ## Menjalankan aplikasi dengan Docker
 
@@ -54,7 +60,7 @@ Browser → localhost:8081 → phpmyadmin ────────────�
 | [docker/apache.conf](docker/apache.conf) | Memisahkan rute Vue, API dan aset statis |
 | [database](database) dan [docs/erd](docs/erd) | Skema, migrasi, diagram dan data demonstrasi |
 
-File index.html, script.js dan style.css di akar proyek merupakan prototipe lama. Kerjakan perubahan antarmuka di frontend/.
+Kode antarmuka ada di [frontend/src](frontend/src). Vite memuat [main.js](frontend/src/main.js) melalui [frontend/index.html](frontend/index.html).
 
 ## Pengembangan dan pengujian
 
@@ -80,7 +86,7 @@ Hentikan satu layanan setiap kali dan pulihkan sebelum pengujian berikutnya.
 |---|---|---|
 | `docker compose stop phpmyadmin` | Port 8081 tertutup. Web dan API database tetap aktif. | `docker compose start phpmyadmin` |
 | `docker compose stop web` | Port 8080 tertutup. Query di phpMyAdmin masih berhasil. | `docker compose start web` |
-| `docker compose stop db` | Web dan /api/health tetap 200. /api/health/db mengembalikan 503. Data simulasi Vue masih terlihat. | `docker compose up -d --wait db` |
+| `docker compose stop db` | Web dan /api/health tetap 200. /api/health/db mengembalikan 503. Muat ulang halaman untuk melihat pesan gagal memuat data. | `docker compose up -d --wait db` |
 
 Saat database berhenti, jalankan `node tests/health.mjs http://127.0.0.1:8080 --db-offline`. Setelah pulih, ulangi `node tests/health.mjs`.
 
@@ -240,8 +246,17 @@ Setiap akun dapat menyimpan hasil review tanpa batas jumlah. Satu pengiriman men
 
 Pembagian tugas dapat disesuaikan berdasarkan kebutuhan pengembangan dan kesepakatan kelompok.
 
-## Tahap berikutnya
+## Pembaruan volume lama dan uji lokal
 
-Hubungkan direktori dan detail program ke MySQL melalui REST API. Uji program dengan beberapa jalur, hasil pencarian kosong dan kondisi database tidak tersedia.
+Volume baru otomatis menjalankan migrasi 003. Untuk volume lama dengan skema lengkap, jalankan perintah PowerShell berikut sekali sebelum memulai web versi baru.
+
+```powershell
+Get-Content database/migrations/003_roadmaps.sql -Raw | docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" "$MYSQL_DATABASE"'
+docker compose up -d --build --no-deps web
+node tests/health.mjs
+node tests/spa.mjs
+```
+
+`node tests/flows.mjs` membuat akun uji pada database lokal dan menguji sesi, progres, serta riwayat. Jika TEST_ADMIN_PASSWORD tersedia, pengujian juga membuat lalu mengarsipkan program uji melalui akun admin demo. Jalankan hanya pada database pengujian.
 
 EduPath IT merupakan proyek kelompok untuk PABW, MPTI dan praktikum Sistem dan Jaringan Komputer (SJK).

@@ -27,4 +27,8 @@ if (!isset($handlers[$method])) {
     fail(405, 'METHOD_NOT_ALLOWED', 'Metode HTTP tidak didukung.');
 }
 
+if (!in_array($method, ['GET', 'HEAD'], true) && ($_SERVER['HTTP_X_EDUPATH'] ?? '') !== 'web') {
+    fail(403, 'FORBIDDEN', 'Permintaan tidak valid.');
+}
+
 jsonResponse(['data' => $handlers[$method]()]);

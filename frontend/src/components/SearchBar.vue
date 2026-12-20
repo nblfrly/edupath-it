@@ -1,7 +1,8 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { pathways } from '../services/demo.js'
+import { Search } from '@lucide/vue'
+import { pathways } from '../services/catalog'
 
 const route = useRoute()
 const router = useRouter()
@@ -26,59 +27,38 @@ function search() {
 </script>
 
 <template>
-  <form class="search" role="search" @submit.prevent="search">
-    <input
-      v-model="term"
-      type="search"
-      aria-label="Cari program"
-      placeholder="Program atau penyedia"
-    />
-    <select v-model="slug" aria-label="Jalur karier">
+  <form role="search" @submit.prevent="search">
+    <div class="search">
+      <Search :size="20" />
+      <input
+        v-model="term"
+        type="search"
+        aria-label="Cari program"
+        placeholder="Cari jalur atau program"
+      />
+      <button class="btn">Cari</button>
+    </div>
+    <select v-model="slug" aria-label="Jalur karier" @change="search">
       <option value="">Semua jalur IT</option>
       <option v-for="path in pathways" :key="path.id" :value="path.slug">{{ path.name }}</option>
     </select>
-    <button class="btn">Cari</button>
   </form>
 </template>
 
 <style scoped>
-.search {
+form {
   display: flex;
-  gap: 0.5rem;
-  max-width: 760px;
+  align-items: center;
+  gap: 1rem;
   flex-wrap: wrap;
+  margin: 2rem 0;
 }
-
-.search input,
-.search select {
-  font: inherit;
-  font-size: 1rem;
-  width: 100%;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--field-border);
-  border-radius: var(--control-radius);
-  background: var(--surface);
+form .search {
+  flex: 1 1 60%;
+  margin: 0;
+  min-width: min(100%, 300px);
 }
-
-.search input {
-  flex: 2;
-  min-width: 200px;
-}
-
-.search select {
-  flex: 1;
-  min-width: 140px;
-}
-
-.search .btn {
-  flex: 0;
-}
-
-@media (max-width: 480px) {
-  .search input,
-  .search select,
-  .search .btn {
-    flex-basis: 100%;
-  }
+form select {
+  max-width: 300px;
 }
 </style>

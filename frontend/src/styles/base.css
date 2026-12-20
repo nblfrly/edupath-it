@@ -65,9 +65,9 @@ a {
 
 .btn {
   display: inline-block;
-  background: var(--primary);
+  background: var(--button);
   color: var(--on-primary);
-  border: 1px solid var(--primary);
+  border: 1px solid var(--button);
   border-radius: var(--control-radius);
   padding: 0.55rem 1rem;
   font: inherit;
