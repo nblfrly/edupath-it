@@ -1,0 +1,20 @@
+:root {
+  --background: #f6f7f9;
+  --surface: #fff;
+  --on-primary: #fff;
+  --ink: #16181d;
+  --muted: #475569;
+  --line: #e1e4ea;
+  --primary: #1d4ed8;
+  --primary-hover: #1a3fb0;
+  --dark: #171c26;
+  --footer-text: #cbd2de;
+  --button-hover: #eef2ff;
+  --tag-background: #f1f3f7;
+  --field-border: #64748b;
+  --content-width: 1180px;
+  --page-gutter: 5vw;
+  --grid-gap: 1rem;
+  --control-radius: 6px;
+  --radius: 8px;
+}

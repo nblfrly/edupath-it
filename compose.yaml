@@ -11,10 +11,6 @@ services:
       DB_NAME: ${DB_NAME:?Isi DB_NAME di .env}
       DB_USER: ${DB_USER:?Isi DB_USER di .env}
       DB_PASSWORD: ${DB_PASSWORD:?Isi DB_PASSWORD di .env}
-    volumes:
-      - ./index.html:/var/www/html/index.html:ro
-      - ./style.css:/var/www/html/style.css:ro
-      - ./script.js:/var/www/html/script.js:ro
     depends_on:
       db:
         condition: service_healthy

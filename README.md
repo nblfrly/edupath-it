@@ -1,23 +1,90 @@
 # EduPath IT
 
-**Platform Informasi Pendidikan dan Pengembangan Karier di Bidang IT**
+EduPath IT membantu mahasiswa menjelajahi jalur karier IT dan menemukan bootcamp, beasiswa, serta pelatihan yang relevan.
 
-### Menjalankan direktori dan formulir admin
+**Tahap 1 selesai.** Beranda, direktori, pencarian dan halaman jalur karier memakai [data simulasi](frontend/src/services/demo.js). API PHP sudah bisa memeriksa koneksi MySQL. Integrasi direktori dengan database, autentikasi, CRUD admin, progres belajar dan review CV masih dalam rencana.
 
-Gunakan PHP dengan ekstensi `pdo_mysql` dan `mbstring`, serta MySQL atau MariaDB. Untuk database baru, impor [skema lengkap](database/01_skema.sql). Untuk database lama, lihat bagian penyimpanan data sebelum menerapkan migrasi.
+## Menjalankan aplikasi dengan Docker
 
-Dari folder proyek, atur `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` sesuai server. Tanpa pengaturan ini, aplikasi menggunakan konfigurasi MAMP lokal. Contoh PowerShell berikut membuat akun admin baru. Gunakan alamat email sendiri dan jalankan pembuatan akun sekali saja.
+Gunakan Docker Desktop dengan Linux containers dan Docker Compose. Jalankan perintah dari akar proyek. Untuk instalasi pertama, buat `.env` hanya jika belum ada.
 
 ```powershell
-$env:EDUPATH_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Kata sandi admin (minimal 12 karakter)' -AsSecureString)).Password
-php scripts/create-admin.php admin@example.org
-Remove-Item Env:EDUPATH_ADMIN_PASSWORD
-php -S 127.0.0.1:8000 -t public
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Buka `http://127.0.0.1:8000/`, pilih **Kelola program**, masuk, lalu terbitkan program. Direktori akan menampilkan program yang baru disimpan. Buka direktori dari browser lain untuk memeriksa hasilnya sebagai pengunjung. Halaman HTML di akar proyek merupakan prototipe terpisah.
+Isi `DB_PASSWORD` dan `MYSQL_ROOT_PASSWORD` dengan dua kata sandi berbeda. Pertahankan `DB_HOST=db`, `DB_PORT=3306` dan `DB_NAME=edupath_it` sesuai konfigurasi jaringan dan skrip SQL. Untuk volume yang sudah berisi data, gunakan kredensial awal. Mengedit `.env` saja tidak mengubah sandi di MySQL.
 
-EduPath IT adalah platform berbasis web yang dirancang untuk membantu mahasiswa menemukan peluang pengembangan kemampuan dan karier di bidang Information Technology (IT). Platform ini menyediakan informasi bootcamp, beasiswa, dan pelatihan, panduan jalur karier IT, pelacakan progres belajar, serta rencana fitur review CV dan portofolio berbasis AI.
+```powershell
+docker compose config -q
+docker compose up -d --build --wait
+docker compose ps
+```
+
+| Alamat lokal | Fungsi |
+|---|---|
+| [EduPath IT](http://127.0.0.1:8080/) | Vue hasil build, termasuk [contoh jalur Cybersecurity](http://127.0.0.1:8080/jalur/cybersecurity-analyst) |
+| [phpMyAdmin](http://127.0.0.1:8081/) | Masuk dengan DB_USER dan DB_PASSWORD dari .env |
+| [GET /api/health](http://127.0.0.1:8080/api/health) | Status PHP tanpa membuka koneksi database |
+| [GET /api/health/db](http://127.0.0.1:8080/api/health/db) | Menjalankan SELECT 1 melalui PDO |
+| [Tes tabel](http://127.0.0.1:8080/db-test.php) | Diagnostik lokal untuk menghitung tabel |
+
+Gunakan `docker compose stop` untuk menghentikan layanan dan `docker compose start` untuk menyalakannya kembali. Setelah perubahan kode web, jalankan `docker compose up -d --build --wait web`.
+
+## Arsitektur
+
+```text
+Browser → localhost:8080 → web (Apache)
+                           ├── Vue 3 + Vue Router
+                           └── /api → PHP 8.4 → PDO ──┐
+Browser → localhost:8081 → phpmyadmin ───────────────┤
+                                                     ↓
+                                           db (MySQL 8.4)
+                                                     ↓
+                                           edupath_mysql_data
+```
+
+[Dockerfile](Dockerfile) membangun SPA dengan Node.js 24 dan Vite. Apache menyajikan hasil build dan meneruskan rute REST ke PHP Native. [Compose](compose.yaml) mengatur tiga layanan. MySQL hanya tersedia di jaringan internal melalui `db:3306`.
+
+| Lokasi | Tanggung jawab |
+|---|---|
+| [frontend/src](frontend/src) | Halaman Vue, komponen, layout, router dan layanan data |
+| [frontend/src/styles](frontend/src/styles) | tokens.css untuk variabel desain, type.css untuk tipografi dan base.css untuk aturan bersama. Gaya lokal memakai scoped CSS di file Vue. |
+| [backend](backend) | Satu aplikasi PHP modular. [Router](backend/routes.php) memetakan metode dan URL. Helper menangani respons JSON, sesi dan validasi. |
+| [backend/config/database.php](backend/config/database.php) | Koneksi PDO sesuai environment |
+| [docker/apache.conf](docker/apache.conf) | Memisahkan rute Vue, API dan aset statis |
+| [database](database) dan [docs/erd](docs/erd) | Skema, migrasi, diagram dan data demonstrasi |
+
+File index.html, script.js dan style.css di akar proyek merupakan prototipe lama. Kerjakan perubahan antarmuka di frontend/.
+
+## Pengembangan dan pengujian
+
+Untuk pengembangan frontend, jalankan Docker terlebih dahulu lalu gunakan Node.js 24 dan npm di laptop.
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Buka [Vite](http://localhost:5173). Permintaan /api diteruskan ke port 8080. Gunakan terminal lain di akar proyek untuk menjalankan pengujian terhadap versi Docker.
+
+```powershell
+node tests/spa.mjs
+node tests/health.mjs
+```
+
+### Demo SJK
+
+Hentikan satu layanan setiap kali dan pulihkan sebelum pengujian berikutnya.
+
+| Perintah | Hasil yang diharapkan | Pemulihan |
+|---|---|---|
+| `docker compose stop phpmyadmin` | Port 8081 tertutup. Web dan API database tetap aktif. | `docker compose start phpmyadmin` |
+| `docker compose stop web` | Port 8080 tertutup. Query di phpMyAdmin masih berhasil. | `docker compose start web` |
+| `docker compose stop db` | Web dan /api/health tetap 200. /api/health/db mengembalikan 503. Data simulasi Vue masih terlihat. | `docker compose up -d --wait db` |
+
+Saat database berhenti, jalankan `node tests/health.mjs http://127.0.0.1:8080 --db-offline`. Setelah pulih, ulangi `node tests/health.mjs`.
+
+Untuk menguji persistensi, simpan data uji unik di MySQL, catat nilainya, lalu jalankan `docker compose up -d --no-deps --force-recreate --wait db`. Pastikan ID container berubah dan nilai tadi masih tersedia. Hindari `docker compose down -v` karena opsi tersebut menghapus volume data.
 
 ## Latar Belakang
 
@@ -88,22 +155,13 @@ Proyek difokuskan pada pengembangan platform web dengan fungsi utama untuk penca
 
 Pengembangan belum mencakup sistem rekrutmen kerja, pembayaran program, pendaftaran langsung ke seluruh penyedia, maupun platform pembelajaran lengkap dengan video dan kuis.
 
-## Teknologi yang Digunakan
-
-Teknologi awal yang digunakan atau direncanakan:
-
-- **Backend:** PHP.
-- **Database:** MySQL atau MariaDB yang kompatibel dengan kebutuhan aplikasi.
-- **Frontend:** HTML, CSS, dan JavaScript.
-- **Lingkungan pengembangan lokal:** MAMP.
-- **Version control dan kolaborasi:** Git dan GitHub.
-- **Integrasi AI:** Gemini untuk review CV.
-
 ## Penyimpanan data
 
 Lihat [diagram relasi entitas EduPath IT](docs/erd/ERD.png) untuk menelusuri sembilan tabel dan dua belas relasi. [Sumber Mermaid](docs/erd/EduPath-IT.mmd) dapat diedit saat skema berubah.
 
-Untuk instalasi baru, impor [skema lengkap](database/01_skema.sql) melalui tab **Import** di phpMyAdmin. Untuk database dengan enam tabel awal, impor [migrasi 001](database/migrations/001_expand_edupath.sql) untuk menambahkan tabel review dan fitur lainnya. Jika database sudah memakai batas lima hasil dari migrasi 002, jalankan [migrasi 003](database/migrations/003_remove_cv_review_history_limit.sql) untuk melepas batas tersebut dan mempertahankan seluruh riwayat.
+Saat volume MySQL kosong, Compose mengimpor [skema lengkap](database/01_skema.sql) dan [data demonstrasi](docs/erd/02_data.sql) secara otomatis. Untuk database lama, periksa [migrasi](database/migrations) sebelum menerapkannya. Migrasi 002 membatasi riwayat CV menjadi lima hasil per akun, sedangkan skema baru tidak menerapkan batas tersebut.
+
+### Rancangan data fitur
 
 | Tabel | Fungsi |
 |---|---|
@@ -125,9 +183,9 @@ Setiap akun dapat menyimpan hasil review tanpa batas jumlah. Satu pengiriman men
 
 **Kurasi agen.** Gunakan identitas yang stabil untuk tiap angkatan. Hitung `source_key` sebagai SHA-256 biner atas kombinasi penyedia, ID program dari penyedia (atau URL kanonis), dan angkatan. Saat agen menemukan entri yang sama, perbarui `last_seen_at`. Jika isi usulan berubah, kembalikan ke `pending` dan kosongkan keputusan sebelumnya. Saat admin menyetujui usulan, simpan program, jalur terkait, dan keputusan kurasi dalam satu transaksi.
 
-# Skema Relasional — EduPath IT
+## Skema relasional
 
-## A. Pemetaan ERD ke Relasional 
+### A. Pemetaan ERD ke Relasional
 
 | Bagian ERD | Aturan | Hasil pada Skema |
 | :--- | :--- | :--- |
@@ -142,7 +200,7 @@ Setiap akun dapat menyimpan hasil review tanpa batas jumlah. Satu pengiriman men
 | `users` mengikuti `pathways` (M:N) | Aturan 5 (Relasi M:N) | Dibentuk tabel jembatan `user_pathways` dengan surrogate PK `id`, `UNIQUE(user_id, pathway_id)`, FK `user_id` & `pathway_id`, serta atribut relasi `started_at` dan `status`. |
 | `user_pathways` mencatat progres `pathway_skills` (M:N) | Aturan 5 (Relasi M:N) | Dibentuk tabel jembatan `user_pathway_skill_progress` dengan surrogate PK `id`, `UNIQUE(user_pathway_id, pathway_skill_id)`, FK `user_pathway_id` & `pathway_skill_id`, serta atribut relasi `is_completed` dan `completed_at`. |
 
-## B. Notasi Skema Relasional
+### B. Notasi Skema Relasional
 
 1. `users(PK: id, name, email, password_hash, role, created_at, updated_at, google_sub)`
    FK: tidak ada (UNIQUE: `email`, `google_sub`)
@@ -182,23 +240,8 @@ Setiap akun dapat menyimpan hasil review tanpa batas jumlah. Satu pengiriman men
 
 Pembagian tugas dapat disesuaikan berdasarkan kebutuhan pengembangan dan kesepakatan kelompok.
 
-## Status Proyek
+## Tahap berikutnya
 
-**Tahap: Pengembangan Awal**
+Hubungkan direktori dan detail program ke MySQL melalui REST API. Uji program dengan beberapa jalur, hasil pencarian kosong dan kondisi database tidak tersedia.
 
-Progres awal:
-- [x] Membuat repository proyek lokal.
-- [x] Membuat database `edupath_it` dan enam tabel awal.
-- [x] Menguji koneksi PHP ke database MySQL.
-- [x] Menyelesaikan dan mendokumentasikan ERD.
-- [ ] Menyelesaikan fitur CRUD data program.
-- [ ] Mengembangkan fitur pencarian dan filter.
-- [ ] Mengembangkan autentikasi dan progres belajar.
-- [ ] Menguji kelayakan integrasi API AI.
-- [ ] Melakukan pengujian dan persiapan demo proyek.
-
-## Tujuan Pengembangan
-
-EduPath IT dikembangkan sebagai proyek kelompok pada mata kuliah Pengembangan Aplikasi Berbasis Web (PABW) yang terintegrasi dengan proyek pada mata kuliah Manajemen Pengembangan Teknologi Informasi (MPTI).
-
-Repository ini digunakan untuk menyimpan source code, dokumentasi, rancangan database, dan perkembangan implementasi proyek secara kolaboratif.
+EduPath IT merupakan proyek kelompok untuk PABW, MPTI dan praktikum Sistem dan Jaringan Komputer (SJK).
