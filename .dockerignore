@@ -1,0 +1,8 @@
+**
+!index.html
+!style.css
+!script.js
+!config/
+!config/database.php
+!public/
+!public/db-test.php
