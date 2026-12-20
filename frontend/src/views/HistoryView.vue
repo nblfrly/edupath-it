@@ -6,6 +6,7 @@ import { api } from '../services/api'
 import NotFoundView from './NotFoundView.vue'
 
 const route = useRoute()
+const priorities = { high: 'Tinggi', medium: 'Sedang', low: 'Rendah' }
 const rows = ref([])
 const loading = ref(true)
 const error = ref('')
@@ -41,19 +42,36 @@ async function remove(row) {
       <p>{{ result.name }} / {{ result.created_at }}</p>
       <section class="panel">
         <h2>{{ Number(result.average_score) }} / 100</h2>
-        <p>{{ result.feedback.method === 'gemini' ? 'Google Gemini' : 'Review lokal' }} · Rata-rata skor kriteria.</p>
+        <p>{{ result.feedback.method === 'gemini' ? 'Google Gemini' : 'Review lokal' }} ·
+          {{ result.feedback.total != null ? 'Skor berbobot' : 'Rata-rata skor kriteria' }}
+        </p>
         <progress :value="result.average_score" max="100" aria-label="Skor CV" />
         <p v-if="result.feedback.summary">{{ result.feedback.summary }}</p>
-        <p v-for="point in result.feedback.strengths" :key="point">{{ point }}</p>
-        <p v-for="tip in result.feedback.improvements" :key="tip">{{ tip }}</p>
+        <p v-if="result.feedback.fitAnalysis">{{ result.feedback.fitAnalysis }}</p>
+        <h3 v-if="result.feedback.strengths?.length">Kekuatan</h3>
+        <ul v-if="result.feedback.strengths?.length">
+          <li v-for="point in result.feedback.strengths" :key="point">{{ point }}</li>
+        </ul>
+        <h3 v-if="result.feedback.improvements?.length">Yang perlu diperbaiki</h3>
+        <ul v-if="result.feedback.improvements?.length">
+          <li v-for="tip in result.feedback.improvements" :key="tip">{{ tip }}</li>
+        </ul>
         <span v-if="result.feedback.skills?.length"
           >Topik terdeteksi · {{ result.feedback.skills.join(', ') }}</span
         >
       </section>
       <section v-for="check in result.feedback.checks" :key="check.name">
         <h2>{{ check.name }} · {{ check.score }}/100</h2>
+        <p v-if="check.reason"><strong>Bobot {{ check.weight }}%</strong> · {{ check.reason }}</p>
         <p v-for="tip in check.tips" :key="tip">{{ tip }}</p>
-        <p v-if="!check.tips.length">Semua indikator bagian ini terdeteksi.</p>
+        <p v-if="check.tips?.length === 0">Semua indikator bagian ini terdeteksi.</p>
+      </section>
+      <section v-if="result.feedback.suggestions?.length">
+        <h2>Prioritas perbaikan</h2>
+        <div v-for="item in result.feedback.suggestions" :key="item.text" class="panel">
+          <strong>{{ item.section }} · {{ priorities[item.priority] }}</strong>
+          <p>{{ item.text }}</p>
+        </div>
       </section>
       <section><RouterLink class="link" to="/riwayat">Lihat riwayat</RouterLink></section>
     </template>

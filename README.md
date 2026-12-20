@@ -1,20 +1,60 @@
 # EduPath IT
 
-EduPath IT membantu mahasiswa menjelajahi jalur karier IT dan menemukan bootcamp, beasiswa, serta pelatihan yang relevan.
+EduPath IT membantu mahasiswa memilih jalur karier IT, menemukan program belajar, dan menilai CV sesuai jalur yang dituju. Proyek kelompok ini dikembangkan untuk PABW, MPTI, dan Sistem dan Jaringan Komputer (SJK).
 
-Beranda, katalog, progres, akun, riwayat CV dan pengelolaan program menggunakan API PHP dan MySQL. Data bawaan adalah data demonstrasi. Tautan contoh dari example.com disembunyikan. Admin dapat memasukkan tautan resmi penyedia melalui editor program.
+**[Langsung ke presentasi SJK](#presentasi-sjk)** · [Instalasi](#menjalankan) · [Arsitektur](#arsitektur) · [Pengujian](#pengembangan-dan-pengujian) · [Tim](#anggota-kelompok)
 
-Daftar dengan email untuk mencoba beranda pengguna baru. Buka Roadmap, pilih jalur dan tekan **Mulai roadmap**. Setelah memilih atau menyelesaikan topik, buka beranda untuk melanjutkan. Gunakan menu akun untuk melihat riwayat atau keluar.
+## Permasalahan
 
-Review CV membaca PDF teks maksimal 4 MB di browser. Mode lokal memakai aturan dan kata kunci. Mode Gemini mengirim teks CV dan jalur melalui PHP ke Google setelah persetujuan pengguna. Server menyimpan hingga lima hasil per akun. Gunakan PDF sintetis saat demo.
+Informasi bootcamp, beasiswa, dan pelatihan tersebar di banyak situs. Setelah memilih bidang, mahasiswa masih perlu menentukan urutan belajar dan menilai apakah proyek yang tercantum di CV sudah menunjukkan keterampilan yang relevan.
 
-Untuk mengaktifkan Gemini, isi `GEMINI_API_KEY` di `.env` dan jalankan `docker compose up -d --no-deps web`. Model dapat diubah melalui `GEMINI_MODEL`. Jangan simpan kunci di Vue atau Git.
+## Solusi
 
-Untuk demo admin lokal gunakan akun admin dari [data contoh](docs/erd/02_data.sql). Jangan gunakan akun bawaan di server publik. Menghapus program mengarsipkannya dari katalog.
+Mahasiswa bisa membuka jalur Cybersecurity Analyst, memilih topik pertama, lalu mencari program terkait. Setelah masuk, mahasiswa dapat menandai topik yang selesai, melanjutkan belajar dari beranda, dan meninjau CV untuk jalur yang sama.
 
-## Menjalankan aplikasi dengan Docker
+## Fitur
 
-Gunakan Docker Desktop dengan Linux containers dan Docker Compose. Jalankan perintah dari akar proyek. Untuk instalasi pertama, buat `.env` hanya jika belum ada.
+| Pengguna | Fitur | Cara mencoba |
+|---|---|---|
+| Pengunjung | Roadmap dan direktori program | Telusuri jalur, materi, biaya, dan tenggat program tanpa masuk. |
+| Mahasiswa | Akun dan progres | Daftar dengan email, pilih **Mulai roadmap**, selesaikan satu topik, lalu buka beranda. |
+| Mahasiswa | Review CV dan riwayat | Pilih jalur dan unggah PDF maksimal 4 MB. Setiap akun dapat menyimpan lima hasil. |
+| Admin | Manajemen program | Tambah, edit, atau arsipkan program. Program yang diarsipkan hilang dari katalog. |
+
+Katalog awal berisi data demonstrasi. Aplikasi menyembunyikan tautan contoh dari `example.com`. Admin dapat menambahkan tautan resmi penyedia. Untuk demo lokal, gunakan akun admin dari [data contoh](docs/erd/02_data.sql). Jangan gunakan akun bawaan di server publik.
+
+### Review CV
+
+- **Lokal** memakai aturan dan kata kunci untuk 1–3 pemeriksaan pada PDF yang teksnya bisa disalin. Mode ini bisa digunakan tanpa internet.
+- **Gemini** memeriksa apakah dokumen berupa CV, lalu menilai struktur (25%), kesesuaian jalur (25%), keterampilan dan proyek (30%), serta bahasa (20%). Hasilnya memuat alasan skor dan prioritas perbaikan.
+- Setelah pengguna setuju, server meneruskan teks CV dan informasi jalur ke Google. Jika teks terlalu sedikit, aplikasi meminta konfirmasi tambahan sebelum mengirim seluruh PDF. EduPath menyimpan hasil review tanpa menyimpan file PDF.
+
+Gemini bersifat opsional. Isi `GEMINI_API_KEY` di `.env`, lalu jalankan `docker compose up -d --no-deps web`. Model dapat diubah melalui `GEMINI_MODEL`. Variabel Groq sudah tersedia di template, tetapi aplikasi belum menggunakan Groq.
+
+## Stack
+
+| Lapisan | Teknologi |
+|---|---|
+| Antarmuka | Vue 3, Vue Router, Vite, CSS native, PDF.js |
+| Backend | PHP 8.4, Apache, REST API, PDO, PHP Session |
+| Penyimpanan | MySQL 8, named volume Docker |
+| Infrastruktur | Docker Compose, jaringan bridge, phpMyAdmin |
+| Build | Node.js 24 dan npm untuk Vue, Composer tersedia di image PHP |
+
+## Menjalankan
+
+### Instalasi pertama
+
+Gunakan Docker Desktop dengan Linux containers dan Docker Compose. Node.js di laptop hanya diperlukan untuk pengembangan frontend atau menjalankan tes JavaScript. Semua contoh perintah menggunakan PowerShell dari folder yang berisi `compose.yaml`.
+
+Jika proyek sudah ada di laptop, gunakan folder tersebut. Untuk salinan baru dari GitHub, jalankan perintah berikut setelah memastikan versi yang diperlukan sudah di-push.
+
+```powershell
+git clone https://github.com/nblfrly/edupath-it.git
+Set-Location edupath-it
+```
+
+Buat `.env` jika belum tersedia.
 
 ```powershell
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
@@ -46,7 +86,7 @@ Browser → localhost:8080 → web (Apache)
                            └── /api → PHP 8.4 → PDO ──┐
 Browser → localhost:8081 → phpmyadmin ───────────────┤
                                                      ↓
-                                           db (MySQL 8.4)
+                                           db (MySQL 8)
                                                      ↓
                                            edupath_mysql_data
 ```
@@ -80,19 +120,187 @@ node tests/spa.mjs
 node tests/health.mjs
 ```
 
-### Demo SJK
+Saat database sengaja dihentikan, jalankan `node tests/health.mjs http://127.0.0.1:8080 --db-offline`. Untuk menguji penilaian CV dengan respons simulasi, jalankan `Get-Content tests/review.php | docker compose exec -T web php`.
 
-Hentikan satu layanan setiap kali dan pulihkan sebelum pengujian berikutnya.
+## Presentasi SJK
 
-| Perintah | Hasil yang diharapkan | Pemulihan |
+**Tujuan demo** — buktikan bahwa website PABW dilayani oleh container web, PHP membaca data MySQL melalui jaringan Docker, dan data bertahan ketika container diganti. Ketiga container berjalan di satu host Docker. Konfigurasi ini menunjukkan pemisahan layanan pada tingkat container.
+
+### Persiapan sebelum presentasi
+
+1. Jalankan Docker Desktop. Saat internet tersedia, jalankan `docker compose up -d --build --wait` setelah perubahan kode terakhir.
+2. Siapkan akun dan data fiktif. Buat [backup database](#backup-database) sebelum menguji penggantian container.
+3. Hentikan Vite dengan Ctrl+C di terminalnya. Buka [web Docker](http://127.0.0.1:8080/) dan [phpMyAdmin](http://127.0.0.1:8081/) di tab berbeda. Hindari port 5173.
+4. Siapkan dua terminal PowerShell di folder proyek. Gunakan satu untuk Compose dan satu untuk MySQL. Tutup file `.env` dan hindari menampilkan konfigurasi berisi kredensial di proyektor.
+
+### 1. Nyalakan dan tunjukkan tiga layanan
+
+```powershell
+docker compose config -q
+docker compose up -d --no-build --pull never --wait
+docker ps
+docker network inspect edupath_default --format '{{range .Containers}}{{println .Name .IPv4Address}}{{end}}'
+docker volume inspect edupath_mysql_data --format '{{.Name}} {{.Driver}}'
+```
+
+> “Browser membuka port 8080. Apache menyajikan Vue dan menjalankan API PHP. PHP mengakses MySQL lewat nama layanan db di port 3306. phpMyAdmin di port 8081 adalah alat administrasi yang juga terhubung langsung ke db.”
+
+| Layanan | Akses | Bukti yang ditunjukkan |
 |---|---|---|
-| `docker compose stop phpmyadmin` | Port 8081 tertutup. Web dan API database tetap aktif. | `docker compose start phpmyadmin` |
-| `docker compose stop web` | Port 8080 tertutup. Query di phpMyAdmin masih berhasil. | `docker compose start web` |
-| `docker compose stop db` | Web dan /api/health tetap 200. /api/health/db mengembalikan 503. Muat ulang halaman untuk melihat pesan gagal memuat data. | `docker compose up -d --wait db` |
+| `web` | `127.0.0.1:8080 → 80` | Beranda dan API merespons. |
+| `db` | `db:3306` di jaringan Docker | Status healthy. Port MySQL tidak dipublikasikan ke host. |
+| `phpmyadmin` | `127.0.0.1:8081 → 80` | Bisa membuka tabel MySQL dengan akun database. |
 
-Saat database berhenti, jalankan `node tests/health.mjs http://127.0.0.1:8080 --db-offline`. Setelah pulih, ulangi `node tests/health.mjs`.
+### 2. Simpan progres dari website
 
-Untuk menguji persistensi, simpan data uji unik di MySQL, catat nilainya, lalu jalankan `docker compose up -d --no-deps --force-recreate --wait db`. Pastikan ID container berubah dan nilai tadi masih tersedia. Hindari `docker compose down -v` karena opsi tersebut menghapus volume data.
+Daftar dengan nama unik seperti **Demo SJK 01**. Pilih satu roadmap, tandai satu topik selesai, lalu muat ulang beranda. Catat nama jalur dan topiknya. Gunakan nama yang sama di kueri berikut.
+
+### 3. Matikan web dan buktikan MySQL tetap hidup
+
+```powershell
+docker compose stop web
+docker compose ps -a
+curl.exe --max-time 5 http://127.0.0.1:8080/api/health
+```
+
+Permintaan baru seharusnya gagal terhubung. Halaman yang sudah terbuka bisa tetap terlihat di browser. Di terminal kedua, masuk ke MySQL dengan sandi root saat diminta.
+
+```powershell
+docker compose exec db mysql -u root -p edupath_it
+```
+
+Di prompt MySQL, jalankan kueri ini untuk menunjukkan data yang tadi disimpan lewat website.
+
+```sql
+SELECT u.id, u.name, p.name AS jalur, s.name AS topik, g.is_completed
+FROM users u
+JOIN user_pathways up ON up.user_id = u.id
+JOIN pathways p ON p.id = up.pathway_id
+JOIN user_pathway_skill_progress g ON g.user_pathway_id = up.id
+JOIN pathway_skills s ON s.id = g.pathway_skill_id
+WHERE u.name = 'Demo SJK 01' AND g.is_completed = 1;
+exit
+```
+
+Catat ID pengguna dan hasil kueri. Kembali ke PowerShell dan pulihkan web.
+
+```powershell
+docker compose start web
+curl.exe -i http://127.0.0.1:8080/api/health/db
+```
+
+### 4. Matikan MySQL dan bandingkan dua endpoint
+
+```powershell
+docker compose stop db
+docker compose ps -a
+curl.exe -i http://127.0.0.1:8080/api/health
+curl.exe -i http://127.0.0.1:8080/api/health/db
+```
+
+| Permintaan | Hasil yang diharapkan | Penjelasan |
+|---|---|---|
+| `/api/health` | HTTP 200 | Apache dan PHP tetap berjalan. |
+| `/api/health/db` | HTTP 503 | PHP gagal membuka koneksi MySQL. |
+
+Muat ulang katalog. Aset Vue masih bisa dimuat, tetapi data baru dari MySQL tidak tersedia. Pulihkan database dan tunggu sampai endpoint kedua kembali menghasilkan HTTP 200.
+
+```powershell
+docker compose up -d --no-build --pull never --wait db
+curl.exe -i http://127.0.0.1:8080/api/health/db
+```
+
+### 5. Matikan phpMyAdmin
+
+```powershell
+docker compose stop phpmyadmin
+curl.exe --max-time 5 http://127.0.0.1:8081/
+curl.exe -i http://127.0.0.1:8080/api/health/db
+docker compose start phpmyadmin
+```
+
+Port 8081 tidak bisa diakses saat phpMyAdmin mati. API database tetap menghasilkan HTTP 200 karena PHP memakai PDO untuk mengakses MySQL secara langsung.
+
+### 6. Ganti container dan periksa persistensi
+
+> **Jangan jalankan `docker compose down -v` atau hapus volume `edupath_mysql_data`.** Volume adalah tempat penyimpanan aktif. Backup SQL disimpan terpisah.
+
+Catat ID awal. Jalankan **satu baris penggantian setiap kali**, lalu periksa layanan terkait sebelum melanjutkan. Opsi `--force-recreate` mengganti container dan `--no-deps` membatasi operasi ke layanan yang dipilih.
+
+```powershell
+docker compose ps -q
+docker compose up -d --no-deps --force-recreate --no-build --pull never --wait web
+docker compose up -d --no-deps --force-recreate --no-build --pull never --wait db
+docker compose up -d --no-deps --force-recreate --no-build --pull never --wait phpmyadmin
+docker compose ps -q
+docker inspect edupath-db-1 --format '{{range .Mounts}}{{if .Name}}{{.Name}} -> {{.Destination}}{{end}}{{end}}'
+```
+
+| Setelah diganti | Bukti |
+|---|---|
+| Web | Tampilan kembali dari image yang berisi hasil build Vue dan kode PHP. Masuk lagi jika sesi PHP hilang. |
+| MySQL | ID container berubah, tetapi mount tetap `edupath_mysql_data → /var/lib/mysql`. Ulangi kueri langkah 3 dan cocokkan ID pengguna serta topik dengan beranda. |
+| phpMyAdmin | Buka kembali port 8081 dan masuk ulang jika diminta. |
+
+Jika diminta menghapus seluruh container sekaligus, gunakan perintah berikut. Compose membuat ulang jaringan dan memakai kembali volume yang sama.
+
+```powershell
+docker compose down
+docker compose up -d --no-build --pull never --wait
+docker compose ps
+```
+
+### 7. Demo tanpa internet dan penutupan
+
+Setelah image tersedia, putuskan Wi-Fi dan koneksi internet lain untuk gladi. Ulangi langkah 1, buka ulang beranda, simpan progres, lalu coba review lokal dengan PDF teks sintetis. Gemini dan tautan materi eksternal memerlukan internet. Opsi `--pull never` hanya mencegah pengunduhan image.
+
+> “Saat web dihentikan, MySQL masih bisa menjawab kueri. Saat MySQL dihentikan, PHP masih merespons. Setelah container diganti, aplikasi kembali dari image dan progres tetap ada di volume.”
+
+Setelah presentasi, jalankan `docker compose stop`. Ketiga layanan memakai `restart: unless-stopped`. Layanan yang dihentikan manual bisa dinyalakan lagi dengan `docker compose start`.
+
+### Backup database
+
+Jalankan sebelum gladi dengan database aktif. Perintah ini membuat dump di container lalu menyalinnya ke folder lokal yang diabaikan Git.
+
+```powershell
+New-Item -ItemType Directory -Force output/backups | Out-Null
+$file = "edupath-$(Get-Date -Format yyyyMMdd-HHmmss).sql"
+docker compose exec -T db sh -c 'umask 077; MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF --routines --events --triggers --result-file=/tmp/$1 $MYSQL_DATABASE' sh $file
+if ($LASTEXITCODE -ne 0) { throw 'Backup MySQL gagal' }
+docker compose cp "db:/tmp/$file" "output/backups/$file"
+if ($LASTEXITCODE -ne 0) { throw 'Gagal menyalin backup' }
+Get-Content "output/backups/$file" -Tail 1
+docker compose exec -T db unlink "/tmp/$file"
+```
+
+Pastikan baris terakhir memuat `Dump completed`. Simpan file secara privat karena berisi data akun dan hasil review. Untuk menguji pemulihan, gunakan database terpisah.
+
+### Jika demo terkendala
+
+| Gejala | Tindakan |
+|---|---|
+| Website masih terlihat setelah web mati | Pastikan port 8080, lalu uji permintaan baru dengan `curl.exe`. Periksa `docker compose ps -a` dan layanan lain di port tersebut. |
+| Data tidak muncul | Cek `/api/health/db`, status MySQL, dan mount volume di langkah 6. Pastikan proyek Compose bernama `edupath`. |
+| MySQL belum healthy | Jalankan `docker compose logs --tail 30 db` di luar proyektor. Jangan menghapus volume untuk memperbaiki sandi. |
+| Image belum tersedia | Sambungkan internet dan jalankan `docker compose up -d --build --wait` sebelum mengulang demo offline. |
+| Perubahan kode belum muncul | Bangun ulang web dengan `docker compose up -d --build --no-deps web`. |
+
+## Anggota Kelompok
+
+| NIM | Nama | Tanggung Jawab Awal |
+|---|---|---|
+| 25523277 | M. Rizky Ramadhan | UI/UX Design |
+| 25523145 | Nabil Farrely | Backend & Database |
+| 25523008 | Raja Augustav Noer | Frontend |
+| 25523185 | Farrel Priya Arka Agrapana | Frontend |
+
+Pembagian tugas dapat disesuaikan berdasarkan kebutuhan pengembangan dan kesepakatan kelompok.
+
+## Catatan proyek dan database
+
+<details>
+<summary>Latar belakang, proses bisnis, dan ruang lingkup</summary>
+
 
 ## Latar Belakang
 
@@ -108,13 +316,13 @@ Proses bisnis utama yang diangkat dalam proyek ini adalah **pengembangan kesiapa
 
 Rancangan awal proses yang akan didukung melalui digitalisasi meliputi:
 
-1. **Pencarian peluang pengembangan karier IT**  
+1. **Pencarian peluang pengembangan karier IT**
    Mahasiswa mencari informasi bootcamp, beasiswa, dan pelatihan, membandingkan informasi yang tersedia, lalu memilih peluang yang sesuai dengan kebutuhannya.
 
-2. **Perencanaan dan pemantauan pengembangan keterampilan**  
+2. **Perencanaan dan pemantauan pengembangan keterampilan**
    Mahasiswa mengeksplorasi jalur karier IT, mempelajari keterampilan yang dibutuhkan, dan menyimpan progres belajar agar dapat melanjutkan proses pengembangannya.
 
-3. **Persiapan CV dan portofolio untuk peluang karier**  
+3. **Persiapan CV dan portofolio untuk peluang karier**
    Mahasiswa meninjau CV atau portofolionya untuk mengetahui bagian yang perlu diperbaiki sebelum melamar program atau kesempatan karier.
 
 Ketiga alur tersebut merupakan rancangan awal yang perlu disepakati dan divalidasi bersama tim.
@@ -135,7 +343,7 @@ EduPath IT bertujuan untuk:
 - Mempermudah mahasiswa menemukan informasi peluang belajar dan pengembangan karier IT.
 - Membantu mahasiswa memahami jalur karier serta keterampilan yang dibutuhkan.
 - Memungkinkan mahasiswa menyimpan dan memantau progres belajar.
-- Memberikan dukungan awal untuk evaluasi CV atau portofolio melalui AI, jika integrasinya memenuhi kebutuhan dan ruang lingkup proyek.
+- Membantu mahasiswa mengevaluasi CV sesuai jalur pilihan.
 
 ## Pengguna Sistem
 
@@ -145,29 +353,21 @@ Pengguna yang mencari informasi program, mengeksplorasi jalur karier IT, dan men
 ### 2. Admin
 Pengguna yang bertanggung jawab mengelola informasi program agar data yang tersedia di direktori tetap relevan dan terpelihara.
 
-## Fitur yang Direncanakan
-
-| No. | Fitur | Deskripsi |
-|---|---|---|
-| 1 | Direktori Program | Menampilkan informasi bootcamp, beasiswa, dan pelatihan IT, termasuk pencarian, filter, detail, dan tautan pendaftaran. |
-| 2 | Jalur Karier IT | Menampilkan jalur karier dan keterampilan yang perlu dipelajari. |
-| 3 | Akun dan Progres Belajar | Pengguna masuk melalui Google atau email dan kata sandi, lalu bisa menyimpan progres per skill. |
-| 4 | Review CV dengan AI | Pengguna memilih jalur dan 1–3 pengecekan untuk satu PDF maksimal 4 MB. Hasilnya dapat dibuka kembali di History. |
-| 5 | Manajemen Program oleh Admin | Memungkinkan admin menambah, menampilkan, mengubah, dan menghapus data program. |
-
-Fitur-fitur tersebut masih merupakan rancangan awal. Ruang lingkup versi pertama akan disesuaikan dengan hasil pembahasan tim dan feedback asisten.
-
 ## Ruang Lingkup Awal
 
-Proyek difokuskan pada pengembangan platform web dengan fungsi utama untuk pencarian program, panduan jalur karier, penyimpanan progres belajar, pengelolaan data program, dan rencana integrasi AI.
+Proyek difokuskan pada pengembangan platform web dengan fungsi utama untuk pencarian program, panduan jalur karier, penyimpanan progres belajar, pengelolaan data program, dan review CV.
 
 Pengembangan belum mencakup sistem rekrutmen kerja, pembayaran program, pendaftaran langsung ke seluruh penyedia, maupun platform pembelajaran lengkap dengan video dan kuis.
+
+</details>
 
 ## Penyimpanan data
 
 Lihat [diagram relasi entitas EduPath IT](docs/erd/ERD.png) untuk menelusuri sembilan tabel dan dua belas relasi. [Sumber Mermaid](docs/erd/EduPath-IT.mmd) dapat diedit saat skema berubah.
 
-Saat volume MySQL kosong, Compose mengimpor [skema lengkap](database/01_skema.sql) dan [data demonstrasi](docs/erd/02_data.sql) secara otomatis. Untuk database lama, periksa [migrasi](database/migrations) sebelum menerapkannya. Migrasi 002 membatasi riwayat CV menjadi lima hasil per akun, sedangkan skema baru tidak menerapkan batas tersebut.
+Saat volume MySQL kosong, Compose mengimpor [skema lengkap](database/01_skema.sql) dan [data demonstrasi](docs/erd/02_data.sql) secara otomatis. Untuk database lama, periksa [migrasi](database/migrations) sebelum menerapkannya. Backend membatasi riwayat CV menjadi lima hasil per akun.
+
+Migrasi 003 menambahkan tabel `pathway_activity` untuk menyimpan topik terakhir. Tabel ini melengkapi sembilan tabel dalam ERD awal.
 
 ### Rancangan data fitur
 
@@ -185,11 +385,13 @@ Saat volume MySQL kosong, Compose mengimpor [skema lengkap](database/01_skema.sq
 
 **Kartu program.** Gunakan `fee_type` untuk label gratis, berbayar, atau belum diketahui. Program berbayar dapat masuk meski penyedia belum mengumumkan nominalnya. `schedule_type` menjelaskan apakah peserta belajar mandiri atau mengikuti jadwal kelas. `deadline` dan `registration_status` menjelaskan pendaftaran. `is_active` mengatur visibilitas di direktori. Isi `verified_at` setelah memeriksa sumber resmi.
 
-**History CV.** Backend menyimpan hasil setelah seluruh pengecekan yang dipilih selesai. Isi `score_1` sampai `score_3` sesuai urutan dan biarkan sisa kolom bernilai `NULL`. Database menghitung `check_count` dan `average_score`. Isi `feedback` dengan ringkasan, aspek penilaian, dan saran. PDF hanya diproses sementara. Ambil riwayat berdasarkan ID pengguna dari sesi login.
+**Riwayat CV.** Mode lokal mengisi satu sampai tiga kolom skor. Untuk Gemini, `score_1` menyimpan nilai akhir berbobot dan `feedback` menyimpan rincian empat kriteria. MySQL menghitung `average_score` dari kolom skor yang terisi. Saat riwayat penuh, hapus satu hasil sebelum memulai review baru.
 
-Setiap akun dapat menyimpan hasil review tanpa batas jumlah. Satu pengiriman menghasilkan satu entri History untuk 1–3 pengecekan. Hasil tersimpan sampai pengguna memilih untuk menghapusnya. Untuk penghapusan, gunakan `DELETE FROM cv_reviews WHERE id = ? AND user_id = ?` dengan ID pengguna dari sesi login.
+**Rancangan kurasi agen.** Gunakan identitas yang stabil untuk tiap angkatan. Hitung `source_key` sebagai SHA-256 biner atas kombinasi penyedia, ID program dari penyedia (atau URL kanonis), dan angkatan. Saat agen menemukan entri yang sama, perbarui `last_seen_at`. Jika isi usulan berubah, kembalikan ke `pending` dan kosongkan keputusan sebelumnya. Saat admin menyetujui usulan, simpan program, jalur terkait, dan keputusan kurasi dalam satu transaksi.
 
-**Kurasi agen.** Gunakan identitas yang stabil untuk tiap angkatan. Hitung `source_key` sebagai SHA-256 biner atas kombinasi penyedia, ID program dari penyedia (atau URL kanonis), dan angkatan. Saat agen menemukan entri yang sama, perbarui `last_seen_at`. Jika isi usulan berubah, kembalikan ke `pending` dan kosongkan keputusan sebelumnya. Saat admin menyetujui usulan, simpan program, jalur terkait, dan keputusan kurasi dalam satu transaksi.
+<details>
+<summary>Pemetaan ERD dan notasi relasional awal</summary>
+
 
 ## Skema relasional
 
@@ -237,20 +439,11 @@ Setiap akun dapat menyimpan hasil review tanpa batas jumlah. Satu pengiriman men
 9. `program_candidates(PK: id, source_key, source_url, FK: program_id, proposed_data, status, discovered_at, last_seen_at, FK: reviewed_by, reviewed_at)`
    FK: `program_id` -> `programs(id)`; `reviewed_by` -> `users(id)` (UNIQUE: `source_key`)
 
-## Anggota Kelompok
-
-| NIM | Nama | Tanggung Jawab Awal |
-|---|---|---|
-| 25523277 | M. Rizky Ramadhan | UI/UX Design |
-| 25523145 | Nabil Farrely | Backend & Database |
-| 25523008 | Raja Augustav Noer | Frontend |
-| 25523185 | Farrel Priya Arka Agrapana | Frontend |
-
-Pembagian tugas dapat disesuaikan berdasarkan kebutuhan pengembangan dan kesepakatan kelompok.
+</details>
 
 ## Pembaruan volume lama dan uji lokal
 
-Volume baru otomatis menjalankan migrasi 003 dan 004. Untuk volume lama dengan skema lengkap, jalankan perintah PowerShell berikut sekali sebelum memulai web versi baru.
+Volume baru otomatis menjalankan migrasi 003 dan 004. Untuk volume lama, buat backup dan periksa migrasi yang belum diterapkan. Jalankan hanya baris SQL yang diperlukan, berurutan. Lewati langkah ini saat demo jika roadmap sudah lengkap.
 
 ```powershell
 Get-Content database/migrations/003_roadmaps.sql -Raw | docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" "$MYSQL_DATABASE"'
@@ -261,5 +454,3 @@ node tests/spa.mjs
 ```
 
 `node tests/flows.mjs` membuat akun uji pada database lokal dan menguji sesi, progres, serta riwayat. Jika TEST_ADMIN_PASSWORD tersedia, pengujian juga membuat lalu mengarsipkan program uji melalui akun admin demo. Jalankan hanya pada database pengujian.
-
-EduPath IT merupakan proyek kelompok untuk PABW, MPTI dan praktikum Sistem dan Jaringan Komputer (SJK).

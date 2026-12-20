@@ -92,7 +92,7 @@ async function submit() {
           <option v-for="item in pathways" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
       </label>
-      <label
+      <label v-if="method === 'local'"
         >Jumlah pengecekan
         <select v-model="count">
           <option :value="1">1 · Kelengkapan</option>
@@ -106,6 +106,10 @@ async function submit() {
           <option value="gemini">Google Gemini · Analisis AI</option>
         </select>
       </label>
+      <p v-if="method === 'gemini'" class="muted">
+        Gemini memeriksa apakah dokumen ini CV, lalu menilai struktur (25%), kesesuaian jalur (25%),
+        keterampilan dan proyek (30%), serta bahasa (20%).
+      </p>
       <label v-if="method === 'gemini'" class="consent">
         <input v-model="consent" type="checkbox" required />
         Saya setuju seluruh teks CV dan jalur tujuan dikirim ke Google Gemini.

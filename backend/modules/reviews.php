@@ -34,13 +34,14 @@ function reviewCv(): array
     }
     $text = $pdf ? '' : field($input, 'text', 100000);
     $path = positiveId($input['path'] ?? null);
-    $count = positiveId($input['count'] ?? null);
+    $gemini = ($input['method'] ?? 'local') === 'gemini';
+    $count = $gemini ? null : positiveId($input['count'] ?? null);
     $skills = query('SELECT s.name FROM pathway_skills s JOIN pathways p ON s.pathway_id=p.id
         WHERE p.is_active AND p.id=? ORDER BY s.sort_order', [$path])->fetchAll(PDO::FETCH_COLUMN);
     if (!$skills || $count > 3 || (!$pdf && strlen($text) < 40)) {
         fail(422, 'INVALID_REVIEW', 'Periksa jalur, jumlah pengecekan, dan teks CV.');
     }
-    if (($input['method'] ?? 'local') === 'gemini') {
+    if ($gemini) {
         if (($input['consent'] ?? false) !== true) {
             fail(422, 'CONSENT', 'Konfirmasi pengiriman teks CV ke Gemini.');
         }
@@ -48,7 +49,7 @@ function reviewCv(): array
             fail(409, 'HISTORY_FULL', 'Riwayat penuh. Hapus satu hasil terlebih dahulu.');
         }
         $name = query('SELECT name FROM pathways WHERE id=?', [$path])->fetchColumn();
-        $feedback = geminiReview($text, $name, $skills, $count, $pdf);
+        $feedback = geminiReview($text, $name, $skills, $pdf);
     } else {
         $feedback = localReview(strtolower($text), $skills, $count);
     }
@@ -87,7 +88,7 @@ function localReview(string $text, array $skills, int $count): array
 
 function saveReview(int $userId, int $path, array $feedback): array
 {
-    $scores = array_column($feedback['checks'], 'score');
+    $scores = isset($feedback['total']) ? [$feedback['total']] : array_column($feedback['checks'], 'score');
     $db = database();
     $db->beginTransaction();
     query('SELECT id FROM users WHERE id=? FOR UPDATE', [$userId]);
