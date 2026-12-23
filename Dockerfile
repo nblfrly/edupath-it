@@ -19,6 +19,4 @@ WORKDIR /var/www/html
 COPY backend/ /var/www/backend/
 COPY docker/apache.conf /etc/apache2/conf-enabled/edupath.conf
 RUN a2enmod rewrite && apache2ctl configtest
-COPY config/database.php /var/www/config/database.php
-COPY public/db-test.php ./
 COPY --from=frontend /build/dist/ ./

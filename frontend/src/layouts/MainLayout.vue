@@ -58,7 +58,9 @@ function closeMenu() {
 <template>
   <header @keydown.esc="closeMenu">
     <div class="bar">
-      <RouterLink class="logo" to="/">EduPath <span>IT</span></RouterLink>
+      <RouterLink class="logo" to="/" aria-label="EduPath IT">
+        <svg aria-hidden="true"><use href="/images/logo.svg#wordmark" /></svg>
+      </RouterLink>
       <button
         ref="menuButton"
         class="burger"
@@ -152,7 +154,12 @@ footer {
   white-space: nowrap;
 }
 
-.logo span,
+.logo svg {
+  display: block;
+  width: 5.254em;
+  height: 1.55em;
+}
+
 .theme,
 nav a:hover,
 nav .router-link-active,

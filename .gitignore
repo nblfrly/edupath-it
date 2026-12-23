@@ -4,4 +4,6 @@
 /frontend/dist/
 /frontend/.env*
 !/frontend/.env.example
-/.env.example
+/.env.*
+!/.env.example
+!frontend/.env.example

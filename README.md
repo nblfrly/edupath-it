@@ -21,7 +21,19 @@ Mahasiswa bisa membuka jalur Cybersecurity Analyst, memilih topik pertama, lalu 
 | Mahasiswa | Review CV dan riwayat | Pilih jalur dan unggah PDF maksimal 4 MB. Setiap akun dapat menyimpan lima hasil. |
 | Admin | Manajemen program | Tambah, edit, atau arsipkan program. Program yang diarsipkan hilang dari katalog. |
 
-Katalog awal berisi data demonstrasi. Aplikasi menyembunyikan tautan contoh dari `example.com`. Admin dapat menambahkan tautan resmi penyedia. Untuk demo lokal, gunakan akun admin dari [data contoh](docs/erd/02_data.sql). Jangan gunakan akun bawaan di server publik.
+Katalog awal berisi data demonstrasi. Aplikasi menyembunyikan tautan contoh dari `example.com`. Admin dapat menambahkan tautan resmi penyedia. Migrasi 005 menonaktifkan sandi bawaan akun contoh. Tetapkan sandi unik untuk admin sebelum menggunakan akun tersebut.
+
+### Sebelum menjalankan tunnel
+
+Volume baru menjalankan migrasi 005 saat inisialisasi. Untuk volume lama, buat backup lalu jalankan perintah berikut di PowerShell sebelum mengaktifkan tunnel.
+
+```powershell
+Get-Content database/migrations/005_review_limits.sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
+```
+
+Simpan TUNNEL_TOKEN hanya di .env lokal. Jangan bagikan keluaran lengkap docker inspect atau docker compose config karena dapat memuat rahasia. Gunakan docker compose config -q untuk validasi.
+
+Gemini dibatasi tiga percobaan per akun per interval tetap 10 menit dan 50 percobaan untuk semua akun per hari UTC. Permintaan yang gagal di penyedia tetap dihitung. Review lokal tidak memakai kuota ini.
 
 ### Review CV
 
@@ -74,7 +86,6 @@ docker compose ps
 | [phpMyAdmin](http://127.0.0.1:8081/) | Masuk dengan DB_USER dan DB_PASSWORD dari .env |
 | [GET /api/health](http://127.0.0.1:8080/api/health) | Status PHP tanpa membuka koneksi database |
 | [GET /api/health/db](http://127.0.0.1:8080/api/health/db) | Menjalankan SELECT 1 melalui PDO |
-| [Tes tabel](http://127.0.0.1:8080/db-test.php) | Diagnostik lokal untuk menghitung tabel |
 
 Gunakan `docker compose stop` untuk menghentikan layanan dan `docker compose start` untuk menyalakannya kembali. Setelah perubahan kode web, jalankan `docker compose up -d --build --wait web`.
 
@@ -96,13 +107,24 @@ Browser → localhost:8081 → phpmyadmin ────────────�
 | Lokasi | Tanggung jawab |
 |---|---|
 | [frontend/src](frontend/src) | Halaman Vue, komponen, layout, router dan layanan data |
-| [frontend/src/styles](frontend/src/styles) | tokens.css untuk variabel desain, type.css untuk tipografi dan base.css untuk aturan bersama. Gaya lokal memakai scoped CSS di file Vue. |
+| [frontend/public](frontend/public) | Tema, logo, dan favicon tersedia melalui dua bind mount read-only di container web. |
+| [frontend/src/styles](frontend/src/styles) | type.css untuk tipografi dan base.css untuk aturan bersama. Gaya lokal memakai scoped CSS di file Vue. |
 | [backend](backend) | Satu aplikasi PHP modular. [Router](backend/routes.php) memetakan metode dan URL. Helper menangani respons JSON, sesi dan validasi. |
 | [backend/config/database.php](backend/config/database.php) | Koneksi PDO sesuai environment |
 | [docker/apache.conf](docker/apache.conf) | Memisahkan rute Vue, API dan aset statis |
 | [database](database) dan [docs/erd](docs/erd) | Skema, migrasi, diagram dan data demonstrasi |
 
 Kode antarmuka ada di [frontend/src](frontend/src). Vite memuat [main.js](frontend/src/main.js) melalui [frontend/index.html](frontend/index.html).
+
+### Demo bind mount frontend
+
+Setelah update pertama, jalankan `docker compose up -d --build --no-deps web` dengan database aktif. Buka localhost:8080 dalam tema terang.
+
+1. Ubah `--primary` di [theme.css](frontend/public/css/theme.css) atau teks EduPath di [logo.svg](frontend/public/images/logo.svg). Pertahankan atribut `id="wordmark"` agar Vue bisa memuat logo.
+2. Simpan dan muat ulang browser. Jika aset masih tersimpan di cache, gunakan Ctrl+Shift+R atau Cmd+Shift+R. Bandingkan `docker compose ps -q web` sebelum dan sesudah perubahan.
+3. Jalankan `docker compose up -d --no-build --no-deps --force-recreate web`. ID container berubah dan aset tetap mengikuti file di laptop. Kembalikan file setelah demo.
+
+Apache membaca folder css dan images dari host di `/var/www/html/css` dan `/var/www/html/images`. Hanya tempatkan aset publik di sana. Perubahan pada komponen Vue, JavaScript, dan CSS di src tetap memerlukan build ulang.
 
 ## Pengembangan dan pengujian
 

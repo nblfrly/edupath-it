@@ -4,6 +4,26 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/gemini.php';
 
+function reserveGeminiRequest(int $userId): void
+{
+    $db = database();
+    $db->beginTransaction();
+    $now = time();
+    foreach ([['daily', 86400, 50], ["user:$userId", 600, 3]] as [$bucket, $seconds, $limit]) {
+        $start = $now - $now % $seconds;
+        query('INSERT INTO gemini_usage (bucket, window_start, attempts) VALUES (?, ?, 1)
+            ON DUPLICATE KEY UPDATE attempts = IF(window_start = ?, attempts + 1, 1), window_start = ?',
+            [$bucket, $start, $start, $start]);
+        $used = query('SELECT attempts FROM gemini_usage WHERE bucket = ?', [$bucket])->fetchColumn();
+        if ($used > $limit) {
+            $db->rollBack();
+            header('Retry-After: ' . ($start + $seconds - $now));
+            fail(429, 'REVIEW_LIMIT', 'Batas review Gemini tercapai. Gunakan metode lokal atau coba lagi nanti.');
+        }
+    }
+    $db->commit();
+}
+
 function reviews(): array
 {
     $user = requireUser();
@@ -49,7 +69,7 @@ function reviewCv(): array
             fail(409, 'HISTORY_FULL', 'Riwayat penuh. Hapus satu hasil terlebih dahulu.');
         }
         $name = query('SELECT name FROM pathways WHERE id=?', [$path])->fetchColumn();
-        $feedback = geminiReview($text, $name, $skills, $pdf);
+        $feedback = geminiReview($text, $name, $skills, $user['id'], $pdf);
     } else {
         $feedback = localReview(strtolower($text), $skills, $count);
     }

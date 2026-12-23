@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-function geminiReview(string $text, string $path, array $skills, ?string $pdf = null): array
+function geminiReview(string $text, string $path, array $skills, int $userId, ?string $pdf = null): array
 {
     $key = trim((string) getenv('GEMINI_API_KEY'));
     $model = getenv('GEMINI_MODEL') ?: 'gemini-3.6-flash';
@@ -38,6 +38,7 @@ function geminiReview(string $text, string $path, array $skills, ?string $pdf = 
         'header' => ['Content-Type: application/json', 'x-goog-api-key: ' . $key],
         'content' => json_encode($payload, JSON_THROW_ON_ERROR),
     ]]);
+    reserveGeminiRequest($userId);
     $body = @file_get_contents($url, false, $context);
     $status = (int) substr($http_response_header[0] ?? '', 9, 3);
     if ($status === 429) {
