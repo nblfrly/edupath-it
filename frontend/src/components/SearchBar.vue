@@ -21,7 +21,11 @@ watch(
 function search() {
   router.push({
     path: '/program',
-    query: { q: term.value.trim() || undefined, pathway: slug.value || undefined },
+    query: {
+      q: term.value.trim() || undefined,
+      pathway: slug.value || undefined,
+      category: route.query.category,
+    },
   })
 }
 </script>

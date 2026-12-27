@@ -24,6 +24,14 @@ const form = ref({
   paths: existing?.pathways.map((p) => p.id) ?? [],
   registration_url: existing?.registration_url ?? '',
   deadline: existing?.deadline ?? '',
+  registration_status: existing?.registration_status ?? 'unknown',
+  source_url: existing?.source_url ?? '',
+  location: existing?.location ?? '',
+  duration_label: existing?.duration_label ?? '',
+  requirements: existing?.requirements ?? '',
+  fee_type: existing?.fee_type ?? 'unknown',
+  fee_amount: existing?.fee_type === 'paid' ? existing.fee_amount ?? '' : '',
+  fee_currency: existing?.fee_currency ?? 'IDR',
 })
 const filtered = computed(() =>
   programs.filter((p) =>
@@ -144,6 +152,29 @@ async function save(remove = false) {
           </select>
         </label>
         <label>Deskripsi<textarea v-model.trim="form.description" rows="5" required /></label>
+        <label>Lokasi<input v-model.trim="form.location" maxlength="150" /></label>
+        <label>Durasi<input v-model.trim="form.duration_label" maxlength="100" placeholder="8 minggu" /></label>
+        <label>Persyaratan<textarea v-model.trim="form.requirements" rows="3" /></label>
+        <label>Biaya
+          <select v-model="form.fee_type">
+            <option value="unknown">Belum diketahui</option>
+            <option value="free">Gratis</option>
+            <option value="paid">Berbayar</option>
+          </select>
+        </label>
+        <template v-if="form.fee_type === 'paid'">
+          <label>Nominal (opsional)<input type="number" min="0.01" step="0.01" v-model="form.fee_amount" /></label>
+          <label>Mata uang<input v-model.trim="form.fee_currency" maxlength="3" pattern="[A-Z]{3}" /></label>
+        </template>
+        <label>Sumber resmi<input type="url" v-model.trim="form.source_url" placeholder="https://" /></label>
+        <label>Status pendaftaran
+          <select v-model="form.registration_status">
+            <option value="unknown">Belum diketahui</option>
+            <option value="upcoming">Belum dibuka</option>
+            <option value="open">Dibuka</option>
+            <option value="closed">Ditutup</option>
+          </select>
+        </label>
         <label
           >Tautan pendaftaran<input
             type="url"

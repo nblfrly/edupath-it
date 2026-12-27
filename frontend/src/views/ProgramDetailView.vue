@@ -5,10 +5,14 @@ import NotFoundView from './NotFoundView.vue'
 
 const route = useRoute()
 const item = programs.find((p) => p.id === Number(route.params.id))
-const url = external(item?.registration_url) || external(item?.source_url)
+const source = external(item?.source_url)
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(new Date())
 const closed =
   item?.registration_status === 'closed' ||
-  (item?.deadline && item.deadline < new Date().toISOString().slice(0, 10))
+  (item?.deadline && item.deadline < today)
+const upcoming = item?.registration_status === 'upcoming'
+const registration = closed || upcoming ? null : external(item?.registration_url)
+const url = registration || source
 </script>
 
 <template>
@@ -39,10 +43,16 @@ const closed =
         </RouterLink>
       </div>
       <p v-if="closed">Pendaftaran sudah ditutup.</p>
-      <a v-else-if="url" class="btn" :href="url" rel="noopener noreferrer" target="_blank"
-        >Buka situs penyedia ↗</a
-      >
-      <p v-else>Belum ada tautan pendaftaran resmi.</p>
+      <p v-else-if="upcoming">Pendaftaran belum dibuka.</p>
+      <div v-if="url" class="actions">
+        <a class="btn" :href="url" rel="noopener noreferrer" target="_blank">
+          {{ registration ? 'Buka pendaftaran' : 'Lihat informasi program' }} ↗
+        </a>
+        <a v-if="source && source !== url" class="link" :href="source" rel="noopener noreferrer" target="_blank">
+          Syarat dan ketentuan ↗
+        </a>
+      </div>
+      <p v-else-if="!closed && !upcoming">Belum ada tautan pendaftaran resmi.</p>
     </section>
   </div>
   <NotFoundView v-else />

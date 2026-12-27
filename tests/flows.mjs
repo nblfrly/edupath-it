@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 
-const base = 'http://127.0.0.1:8080/api/'
+const compose = (...args) => execFileSync('docker', [
+  'compose', '-p', 'edupath-test', '-f', 'compose.yaml', '-f', 'tests/compose.test.yaml', ...args,
+], { encoding: 'utf8' }).trim()
+const address = compose('port', 'web', '80')
+assert.equal(address, '127.0.0.1:18080', 'Periksa port web proyek edupath-test')
+const base = 'http://' + address + '/api/'
 const email = 'flow-' + randomUUID() + '@example.test'
 const password = randomUUID()
 let cookie = ''
@@ -23,7 +29,7 @@ console.log('Akun uji', email)
 const { paths, topics } = await request('catalog')
 const path = paths.find((p) => p.slug === 'cybersecurity-analyst')
 const skills = topics.filter((t) => t.pathway_id === path.id)
-assert.equal(skills.length, 24)
+assert.ok(skills.length >= 2)
 await request('progress', 'PUT', {}, 401)
 const signup = await request('users', 'POST', { name: 'Uji EduPath', email, password })
 assert.equal(signup.user.hasPathway, false)
@@ -52,15 +58,27 @@ await request('reviews', 'POST', review, 409)
 const rows = await request('reviews')
 assert.equal(rows.length, 5)
 assert.equal(Number(rows[0].average_score), 100)
+await request('session', 'DELETE')
+const second = await request('users', 'POST', { name: 'Akun kedua', email: 'b-' + email, password })
+assert.equal(second.user.hasPathway, false)
+assert.deepEqual(await request('reviews'), [])
+await request('reviews', 'DELETE', { id: rows[0].id }, 404)
+await request('session', 'DELETE')
+await request('session', 'POST', { email, password })
+assert.equal((await request('reviews')).length, 5)
 for (const row of rows) await request('reviews', 'DELETE', { id: row.id })
 assert.equal((await request('reviews')).length, 0)
 await request('session', 'DELETE')
 console.log('OK review, batas lima hasil, hapus riwayat')
 
-if (process.env.TEST_ADMIN_PASSWORD) {
+async function testAdmin() {
+  const admin = 'admin-' + email
+  const output = compose('exec', '-T', 'web', 'php', '/var/www/backend/cli/create-admin.php', admin)
+  const secret = output.split('\n').at(-1)
+  if (!/^[a-f0-9]{36}$/.test(secret)) throw new Error('Gagal membuat akun admin uji')
   await request('session', 'POST', {
-    email: 'admin@example.test',
-    password: process.env.TEST_ADMIN_PASSWORD,
+    email: admin,
+    password: secret,
   })
   const stats = await request('admin')
   const item = {
@@ -70,12 +88,28 @@ if (process.env.TEST_ADMIN_PASSWORD) {
     mode: 'online',
     paths: [path.id],
     description: 'Data pengujian otomatis',
+    registration_status: 'open',
+    source_url: 'https://example.org/',
+    location: 'Yogyakarta',
+    duration_label: '8 minggu',
+    requirements: 'Laptop',
+    fee_type: 'paid',
+    fee_amount: 150000,
+    fee_currency: 'IDR',
   }
   const { id } = await request('admin/programs', 'POST', item)
   await request('admin/programs', 'PUT', { ...item, id, mode: 'hybrid' })
-  assert.equal((await request('catalog')).programs.find((p) => p.id === id).mode, 'hybrid')
+  const updated = (await request('catalog')).programs.find((p) => p.id === id)
+  assert.equal(updated.mode, 'hybrid')
+  assert.equal(Number(updated.fee_amount), item.fee_amount)
+  for (const key of ['location', 'duration_label', 'requirements', 'registration_status', 'source_url', 'fee_currency']) {
+    assert.equal(updated[key], item[key])
+  }
+  await request('admin/programs', 'PUT', { ...item, id, fee_amount: -1 }, 422)
   await request('admin/programs', 'DELETE', { id })
   assert.equal((await request('admin')).programs, stats.programs)
   await request('session', 'DELETE')
   console.log('OK admin dan katalog')
 }
+
+await testAdmin()

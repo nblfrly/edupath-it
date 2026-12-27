@@ -87,14 +87,14 @@ async function submit() {
       </label>
       <label
         >Jalur tujuan
-        <select v-model="path" required>
+        <select v-model="path" required :disabled="busy" @change="consent = false">
           <option disabled value="">Pilih jalur</option>
           <option v-for="item in pathways" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
       </label>
       <label v-if="method === 'local'"
         >Jumlah pengecekan
-        <select v-model="count">
+        <select v-model="count" :disabled="busy">
           <option :value="1">1 · Kelengkapan</option>
           <option :value="2">2 · Tambah kesesuaian jalur</option>
           <option :value="3">3 · Tambah bukti pekerjaan</option>
@@ -111,7 +111,7 @@ async function submit() {
         keterampilan dan proyek (30%), serta bahasa (20%).
       </p>
       <label v-if="method === 'gemini'" class="consent">
-        <input v-model="consent" type="checkbox" required />
+        <input v-model="consent" type="checkbox" required :disabled="busy" />
         Saya setuju seluruh teks CV dan jalur tujuan dikirim ke Google Gemini.
         Hapus informasi sensitif dari PDF sebelum mengunggah.
       </label>

@@ -21,7 +21,41 @@ Mahasiswa bisa membuka jalur Cybersecurity Analyst, memilih topik pertama, lalu 
 | Mahasiswa | Review CV dan riwayat | Pilih jalur dan unggah PDF maksimal 4 MB. Setiap akun dapat menyimpan lima hasil. |
 | Admin | Manajemen program | Tambah, edit, atau arsipkan program. Program yang diarsipkan hilang dari katalog. |
 
-Katalog awal berisi data demonstrasi. Aplikasi menyembunyikan tautan contoh dari `example.com`. Admin dapat menambahkan tautan resmi penyedia. Migrasi 005 menonaktifkan sandi bawaan akun contoh. Tetapkan sandi unik untuk admin sebelum menggunakan akun tersebut.
+Katalog awal berisi 13 entri dari situs penyelenggara yang diperiksa pada 27 Desember 2026. Dua jalur AI Camp memakai formulir yang sama. Jadwal, biaya, dan kuota dapat berubah. Periksa kembali sumber resmi sebelum demo. Admin dapat memperbarui katalog melalui Kelola program.
+
+### Memperbarui katalog di laptop anggota
+
+Volume baru menjalankan [migrasi 006](database/migrations/006_official_catalog.sql) otomatis. Untuk volume lama yang sudah menjalankan migrasi 005, buat backup dan jalankan perintah berikut dari folder proyek saat MySQL aktif.
+
+```powershell
+Get-Content database/migrations/006_official_catalog.sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
+```
+
+Di macOS atau Linux, ganti `Get-Content` dengan `cat`. Migrasi mengarsipkan program contoh asli, mempertahankan riwayat kurasi, lalu memasukkan program berdasarkan pasangan judul dan URL sumber. Jalankan sekali sebelum mengedit judul atau URL melalui admin. Katalog tidak melakukan sinkronisasi otomatis dengan penyedia.
+
+### Materi roadmap
+
+Struktur tiga jalur mengacu pada [Frontend](https://roadmap.sh/frontend), [Backend](https://roadmap.sh/backend), dan [Cyber Security](https://roadmap.sh/cyber-security). Setiap topik memiliki latihan dan satu sumber belajar langsung. Tautan membutuhkan internet.
+
+Volume baru menjalankan [migrasi 007](database/migrations/007_topic_resources.sql) otomatis. Untuk volume lama, pastikan migrasi 003 dan 004 sudah diterapkan. Buat backup sebelum menjalankan perintah berikut dari PowerShell. Di macOS, gunakan `cat` sebagai pengganti `Get-Content`.
+
+```powershell
+Get-Content database/migrations/007_topic_resources.sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
+docker compose up -d --build --no-deps web
+node tests/roadmaps.mjs
+```
+
+Pengujian memeriksa data katalog melalui API. Ketersediaan situs tujuan perlu dicek terpisah.
+
+### Membuat akun admin
+
+Setelah web dan database siap, ganti alamat contoh dengan email baru. Jalankan di terminal privat tanpa berbagi layar.
+
+```bash
+docker compose exec web php /var/www/backend/cli/create-admin.php pengelola@example.test
+```
+
+Simpan sandi acak yang muncul sekali di pengelola sandi. Masuk melalui menu Masuk. Perintah ini menolak alamat yang sudah terdaftar dan tidak mengubah akun lama.
 
 ### Sebelum menjalankan tunnel
 
@@ -185,10 +219,10 @@ docker compose ps -a
 curl.exe --max-time 5 http://127.0.0.1:8080/api/health
 ```
 
-Permintaan baru seharusnya gagal terhubung. Halaman yang sudah terbuka bisa tetap terlihat di browser. Di terminal kedua, masuk ke MySQL dengan sandi root saat diminta.
+Permintaan baru seharusnya gagal terhubung. Halaman yang sudah terbuka bisa tetap terlihat di browser. Di terminal kedua, gunakan akun DB_USER dan masukkan DB_PASSWORD saat diminta.
 
 ```powershell
-docker compose exec db mysql -u root -p edupath_it
+docker compose exec db mysql -u edupath_user -p edupath_it
 ```
 
 Di prompt MySQL, jalankan kueri ini untuk menunjukkan data yang tadi disimpan lewat website.
@@ -475,4 +509,14 @@ node tests/health.mjs
 node tests/spa.mjs
 ```
 
-`node tests/flows.mjs` membuat akun uji pada database lokal dan menguji sesi, progres, serta riwayat. Jika TEST_ADMIN_PASSWORD tersedia, pengujian juga membuat lalu mengarsipkan program uji melalui akun admin demo. Jalankan hanya pada database pengujian.
+### Tes integrasi terpisah
+
+Gunakan Docker Compose 2.24.4 atau lebih baru dan Node.js 24. Proyek edupath-test memakai port 18080 dan volume edupath-test_mysql_data. Tes membuat dua akun mahasiswa, satu admin, dan satu program uji. Gemini dinonaktifkan di web uji.
+
+```bash
+docker compose -p edupath-test -f compose.yaml -f tests/compose.test.yaml up -d --build --wait web
+node tests/flows.mjs
+docker compose -p edupath-test -f compose.yaml -f tests/compose.test.yaml down
+```
+
+Perintah terakhir mempertahankan volume uji. Gunakan nama proyek dan kedua file Compose pada setiap perintah Docker pengujian.

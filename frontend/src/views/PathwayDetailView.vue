@@ -9,6 +9,7 @@ import NotFoundView from './NotFoundView.vue'
 
 const route = useRoute()
 const path = pathways.find((p) => p.slug === route.params.slug)
+const reference = external(path?.source_url)
 const related = programs.filter((p) => p.pathways.includes(path))
 const entry = computed(() => progress.value.find((item) => item.path === path))
 const selected = ref(
@@ -17,19 +18,21 @@ const selected = ref(
     path?.topics[0],
 )
 const list = ref(false)
+const resource = computed(() => external(selected.value?.resource_url))
+const provider = computed(() => resource.value && new URL(resource.value).hostname.replace(/^www\./, ''))
 const panel = ref(null)
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
 const stages = {
   'frontend-developer': ['Fondasi web', 'Layout dan interaksi', 'JavaScript dan alat kerja', 'Vue dan TypeScript', 'Kualitas dan rilis'],
-  'backend-developer': ['Fondasi server', 'Pemrograman dan data', 'Transaksi dan akses', 'API dan pengujian', 'Operasional layanan'],
+  'backend-developer': ['Fondasi server', 'Pemrograman dan data', 'Transaksi dan autentikasi', 'Akses dan desain API', 'Operasional layanan'],
   'cybersecurity-analyst': ['Dasar komputer', 'Jaringan komputer', 'Keamanan sistem', 'Analisis ancaman'],
 }
 const projects = {
-  'frontend-developer': 'Buat katalog responsif dengan Vue. Tambahkan pencarian, filter, halaman detail, dan pengujian navigasi keyboard.',
-  'backend-developer': 'Bangun REST API katalog dengan sesi, validasi, dan akses admin. Jalankan di Docker dan uji pemulihan database.',
-  'cybersecurity-analyst': 'Susun laporan insiden dari log latihan. Buat kronologi, nilai dampak, lalu usulkan langkah pemulihan dan pencegahan.',
+  'frontend-developer': 'Buat katalog Vue dengan pencarian, filter, dan halaman detail. Uji pada lebar 360 piksel dan desktop. Pastikan semua kontrol dapat dijangkau dengan keyboard dan tautan detail tetap berfungsi setelah halaman dimuat ulang.',
+  'backend-developer': 'Bangun API katalog dengan PHP dan MySQL di Docker. Buktikan bahwa pengunjung bisa membaca katalog, hanya admin bisa mengubahnya, dan data bisa dipulihkan dari backup. Sertakan spesifikasi OpenAPI dan hasil tes.',
+  'cybersecurity-analyst': 'Susun laporan dari log latihan tanpa data pribadi. Sertakan kronologi, bukti, tingkat risiko, dan alasan penentuan prioritas. Jelaskan cara memulihkan layanan dan memeriksa keberhasilan pemulihan.',
 }
 const groups = []
 const groupSize = stages[path?.slug]?.length === 5 ? 5 : 6
@@ -90,7 +93,10 @@ function skip() {
       <button class="outline actions" :aria-pressed="list" @click="list = true">
         <List :size="16" /> Daftar
       </button>
-      <small class="muted">Selesai / Dipelajari / Belum dimulai</small>
+      <a v-if="reference" class="link actions" :href="reference" target="_blank" rel="noopener noreferrer">
+        Referensi roadmap.sh <ArrowUpRight :size="16" />
+      </a>
+      <small v-else class="muted">Selesai / Dipelajari / Belum dimulai</small>
     </div>
     <section v-if="selected" class="roadmap">
       <div :class="{ map: !list }">
@@ -121,6 +127,7 @@ function skip() {
           {{ completed(selected) ? 'Selesai' : entry ? 'Sedang dipelajari' : 'Detail topik' }}
         </p>
         <h2>{{ selected.name }}</h2>
+        <h3 v-if="reference">Latihan</h3>
         <p>{{ selected.description }}</p>
         <h3>Sumber belajar</h3>
         <a
@@ -128,11 +135,11 @@ function skip() {
           target="_blank"
           rel="noopener noreferrer"
           :href="
-            external(selected.resource_url) ||
+            resource ||
             'https://www.coursera.org/search?query=' + encodeURIComponent(selected.name)
           "
         >
-          {{ external(selected.resource_url) ? 'Buka materi' : 'Cari materi di Coursera' }}
+          {{ provider ? 'Buka materi di ' + provider : 'Cari materi di Coursera' }}
           <ArrowUpRight :size="16" />
         </a>
         <template v-if="related.length">
@@ -191,6 +198,7 @@ aside {
   position: sticky;
   top: 6rem;
   scroll-margin-top: 6rem;
+  overflow-wrap: anywhere;
 }
 .stage {
   padding: 1.25rem 0;

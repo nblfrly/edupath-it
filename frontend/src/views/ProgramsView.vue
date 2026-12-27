@@ -1,12 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import ProgramList from '../components/ProgramList.vue'
 import SearchBar from '../components/SearchBar.vue'
 import { programs } from '../services/catalog'
 
 const route = useRoute()
-const category = ref('')
+const category = computed(() => route.query.category ?? '')
 const categories = computed(() => [...new Set(programs.map((p) => p.category))])
 const results = computed(() => {
   const term = String(route.query.q ?? '').toLowerCase()
@@ -36,7 +36,7 @@ const results = computed(() => {
         :key="option"
         class="outline"
         :aria-pressed="option === category"
-        @click="category = option"
+        @click="$router.push({ query: { ...route.query, category: option || undefined } })"
       >
         {{ option || 'Semua' }}
       </button>
