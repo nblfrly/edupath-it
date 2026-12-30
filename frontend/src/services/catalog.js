@@ -4,6 +4,11 @@ import { api } from './api'
 export const pathways = reactive([])
 export const programs = reactive([])
 
+export function registrationClosed(program) {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  return program.registration_status === 'closed' || Boolean(program.deadline && program.deadline < today)
+}
+
 export async function loadCatalog() {
   const data = await api('catalog')
   const paths = data.paths.map((path) => {

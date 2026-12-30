@@ -6,6 +6,13 @@ assert.equal(response.status, 200)
 const { data } = await response.json()
 
 for (const [slug, reference, minimum] of [
+  ['full-stack-developer', 'full-stack', 12],
+  ['data-analyst', 'data-analyst', 12],
+  ['data-scientist', 'ai-data-scientist', 12],
+  ['machine-learning-engineer', 'machine-learning', 12],
+  ['ui-ux-designer', 'ux-design', 12],
+  ['cloud-engineer', 'aws', 12],
+  ['network-engineer', 'network-engineer', 12],
   ['frontend-developer', 'frontend', 25],
   ['backend-developer', 'backend', 25],
   ['cybersecurity-analyst', 'cyber-security', 24],

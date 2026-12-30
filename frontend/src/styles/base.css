@@ -127,7 +127,7 @@ a {
     box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 10%, transparent);
   }
 
-  a :is(.lucide-arrow-right, .lucide-arrow-up-right) {
+  a :is(.icon-arrow-right, .icon-arrow-up-right) {
     transition: translate 180ms ease-out;
   }
 
@@ -142,11 +142,11 @@ a {
       border-color: var(--primary);
     }
 
-    a:hover .lucide-arrow-up-right {
+    a:hover .icon-arrow-up-right {
       translate: 3px -3px;
     }
 
-    a:hover .lucide-arrow-right {
+    a:hover .icon-arrow-right {
       translate: 4px;
     }
   }

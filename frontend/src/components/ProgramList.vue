@@ -1,5 +1,7 @@
 <script setup>
-import { ArrowRight } from '@lucide/vue'
+import AppIcon from './AppIcon.vue'
+import { registrationClosed } from '../services/catalog'
+
 defineProps({ programs: { type: Array, required: true } })
 </script>
 
@@ -14,9 +16,11 @@ defineProps({ programs: { type: Array, required: true } })
       <span class="eyebrow">{{ program.category }}</span>
       <h3>{{ program.title }}</h3>
       <p>{{ program.provider_name }}</p>
+      <small v-if="registrationClosed(program)">Pendaftaran ditutup</small>
+      <small v-else-if="program.deadline">Batas pendaftaran {{ program.deadline }}</small>
       <div class="row">
         {{ program.mode }}
-        <span class="link actions">Lihat detail <ArrowRight :size="16" /></span>
+        <span class="link actions">Lihat detail <AppIcon name="arrow-right" :size="16" /></span>
       </div>
     </RouterLink>
   </div>

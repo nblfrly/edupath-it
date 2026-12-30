@@ -1,15 +1,13 @@
 <script setup>
+import AppIcon from '../components/AppIcon.vue'
 import { useRoute } from 'vue-router'
-import { external, programs } from '../services/catalog'
+import { external, programs, registrationClosed } from '../services/catalog'
 import NotFoundView from './NotFoundView.vue'
 
 const route = useRoute()
 const item = programs.find((p) => p.id === Number(route.params.id))
 const source = external(item?.source_url)
-const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(new Date())
-const closed =
-  item?.registration_status === 'closed' ||
-  (item?.deadline && item.deadline < today)
+const closed = item && registrationClosed(item)
 const upcoming = item?.registration_status === 'upcoming'
 const registration = closed || upcoming ? null : external(item?.registration_url)
 const url = registration || source
@@ -17,7 +15,7 @@ const url = registration || source
 
 <template>
   <div v-if="item" class="page narrow">
-    <RouterLink class="link" to="/program">← Semua program</RouterLink>
+    <RouterLink class="link" to="/program"><AppIcon name="arrow-left" :size="16" /> Semua program</RouterLink>
     <h1>{{ item.title }}</h1>
     <p>{{ item.category }} / {{ item.provider_name }}</p>
     <section class="panel">
@@ -39,17 +37,17 @@ const url = registration || source
           class="link"
           :to="'/jalur/' + path.slug"
         >
-          {{ path.name }} →
+          {{ path.name }} <AppIcon name="arrow-right" :size="16" />
         </RouterLink>
       </div>
       <p v-if="closed">Pendaftaran sudah ditutup.</p>
       <p v-else-if="upcoming">Pendaftaran belum dibuka.</p>
       <div v-if="url" class="actions">
         <a class="btn" :href="url" rel="noopener noreferrer" target="_blank">
-          {{ registration ? 'Buka pendaftaran' : 'Lihat informasi program' }} ↗
+          {{ registration ? 'Buka pendaftaran' : 'Lihat informasi program' }} <AppIcon name="arrow-up-right" :size="16" />
         </a>
         <a v-if="source && source !== url" class="link" :href="source" rel="noopener noreferrer" target="_blank">
-          Syarat dan ketentuan ↗
+          Syarat dan ketentuan <AppIcon name="arrow-up-right" :size="16" />
         </a>
       </div>
       <p v-else-if="!closed && !upcoming">Belum ada tautan pendaftaran resmi.</p>

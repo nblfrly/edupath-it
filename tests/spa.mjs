@@ -23,6 +23,8 @@ const html = await check('/', 200, /^text\/html/)
 assert.match(html, /id="app"/)
 await check('/css/theme.css', 200, /^text\/css/)
 await check('/images/logo.svg', 200, /^image\/svg\+xml/)
+await check('/images/icons/search.svg', 200, /^image\/svg\+xml/)
+await check('/images/trail.svg', 200, /^image\/svg\+xml/)
 await check('/images/favicon.svg', 200, /^image\/svg\+xml/)
 for (const ext of ['js', 'css']) {
   const asset = html.match(new RegExp('"(\/assets\/[^"]+\\.' + ext + ')"'))

@@ -1,5 +1,5 @@
 <script setup>
-import { Check, Circle } from '@lucide/vue'
+import AppIcon from '../components/AppIcon.vue'
 import StudyProgress from '../components/StudyProgress.vue'
 import { progress } from '../services/session'
 </script>
@@ -18,8 +18,8 @@ import { progress } from '../services/session'
         :to="{ path: '/jalur/' + entry.path.slug, query: { topik: topic.id } }"
       >
         <span class="actions">
-          <Check v-if="entry.done.includes(topic)" :size="18" />
-          <Circle v-else :size="16" />
+          <AppIcon name="check" v-if="entry.done.includes(topic)" :size="18" />
+          <AppIcon name="circle" v-else :size="16" />
           {{ topic.name }}
         </span>
         <span class="muted">{{ entry.done.includes(topic) ? 'Selesai' : 'Buka topik' }}</span>

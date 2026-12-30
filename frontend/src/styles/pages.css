@@ -164,7 +164,7 @@ button:disabled {
   outline: 2px solid var(--primary);
 }
 
-.page .search svg {
+.page .search .icon {
   flex: none;
 }
 

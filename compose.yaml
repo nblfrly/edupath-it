@@ -43,6 +43,7 @@ services:
       - ./database/migrations/007_topic_resources.sql:/docker-entrypoint-initdb.d/07_topic_resources.sql:ro
       - ./database/migrations/008_super_admin.sql:/docker-entrypoint-initdb.d/08_super_admin.sql:ro
       - ./database/migrations/009_auth_limits.sql:/docker-entrypoint-initdb.d/09_auth_limits.sql:ro
+      - ./database/migrations/010_catalog_content.sql:/docker-entrypoint-initdb.d/10_catalog_content.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1 FROM programs LIMIT 1'"]
       interval: 5s

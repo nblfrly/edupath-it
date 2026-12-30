@@ -35,17 +35,24 @@ Di macOS atau Linux, ganti `Get-Content` dengan `cat`. Migrasi mengarsipkan prog
 
 ### Materi roadmap
 
-Struktur tiga jalur mengacu pada [Frontend](https://roadmap.sh/frontend), [Backend](https://roadmap.sh/backend), dan [Cyber Security](https://roadmap.sh/cyber-security). Setiap topik memiliki latihan dan satu sumber belajar langsung. Tautan membutuhkan internet.
+Sepuluh jalur mengacu pada [roadmap.sh](https://roadmap.sh/roadmaps). Frontend dan Backend masing-masing memiliki 25 topik, Cybersecurity 24, dan tujuh jalur lainnya masing-masing 12. Tiap topik memuat latihan serta tautan belajar. Tiap jalur memiliki proyek akhir.
 
-Volume baru menjalankan [migrasi 007](database/migrations/007_topic_resources.sql) otomatis. Untuk volume lama, pastikan migrasi 003 dan 004 sudah diterapkan. Buat backup sebelum menjalankan perintah berikut dari PowerShell. Di macOS, gunakan `cat` sebagai pengganti `Get-Content`.
+Volume baru menjalankan migrasi 007 dan 010 otomatis. Migrasi 010 mempertahankan ID topik dan progres yang ada. Jalur yang sebelumnya selesai akan kembali aktif jika ada topik baru yang belum diselesaikan. Untuk volume lama, pastikan migrasi 003 dan 004 sudah diterapkan. Buat backup sebelum menjalankan perintah berikut dari PowerShell. Di macOS, gunakan `cat` sebagai pengganti `Get-Content`.
 
 ```powershell
 Get-Content database/migrations/007_topic_resources.sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
+Get-Content -Raw -Encoding utf8 database/migrations/010_catalog_content.sql | docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u "$MYSQL_USER" "$MYSQL_DATABASE"'
 docker compose up -d --build --no-deps web
 node tests/roadmaps.mjs
 ```
 
 Pengujian memeriksa data katalog melalui API. Ketersediaan situs tujuan perlu dicek terpisah.
+
+### Mengganti ikon
+
+Ganti berkas di `frontend/public/images/icons/` dengan nama yang sama, misalnya `search.svg`. Gunakan SVG berlatar transparan dengan viewBox persegi. AppIcon menggunakan bentuk SVG sebagai mask sehingga warnanya mengikuti tema. Lisensi ikon Lucide ada di `LICENSE.txt`. Ilustrasi tepi beranda ada di `frontend/public/images/trail.svg`.
+
+Docker memasang folder images secara read-only ke /var/www/html/images. Setelah mengganti file di laptop, muat ulang halaman tanpa cache. Tidak perlu build ulang untuk mengganti berkas yang namanya sama.
 
 ### Keamanan akun
 

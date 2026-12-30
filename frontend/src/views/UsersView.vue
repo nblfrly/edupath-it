@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { ArrowLeft, Search, ShieldCheck } from '@lucide/vue'
+import AppIcon from '../components/AppIcon.vue'
 import { api } from '../services/api'
 
 const roles = { user: 'Pengguna', admin: 'Admin', super_admin: 'Super Admin' }
@@ -72,12 +72,12 @@ async function save() {
 
 <template>
   <div class="page users">
-    <RouterLink class="crumb" to="/admin"><ArrowLeft :size="16" /> Dashboard admin</RouterLink>
+    <RouterLink class="crumb" to="/admin"><AppIcon name="arrow-left" :size="16" /> Dashboard admin</RouterLink>
     <h1>Kelola pengguna</h1>
     <p>Cari akun yang sudah terdaftar untuk memberikan atau mencabut akses admin.</p>
     <div class="filters">
       <label class="search">
-        <Search :size="19" />
+        <AppIcon name="search" :size="19" />
         <input v-model="term" type="search" placeholder="Cari nama atau email" aria-label="Cari nama atau email" />
       </label>
       <select v-model="filter" aria-label="Filter peran">
@@ -94,7 +94,7 @@ async function save() {
       <div v-for="person in filtered" :key="person.id" class="line">
         <div><strong>{{ person.name }}</strong><p>{{ person.email }}</p></div>
         <span class="role">
-          <ShieldCheck v-if="person.role !== 'user'" :size="17" />
+          <AppIcon name="shield-check" v-if="person.role !== 'user'" :size="17" />
           {{ roles[person.role] }}
         </span>
         <button v-if="person.role !== 'super_admin'" class="outline"
@@ -131,7 +131,7 @@ async function save() {
   gap: 7px;
   align-items: center;
 }
-.role svg { color: var(--primary); }
+.role .icon { color: var(--primary); }
 .filters, .line {
   display: grid;
   gap: 16px;

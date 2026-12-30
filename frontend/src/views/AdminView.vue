@@ -1,4 +1,5 @@
 <script setup>
+import AppIcon from '../components/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pathways, programs, loadCatalog } from '../services/catalog'
@@ -65,7 +66,7 @@ async function save(remove = false) {
   <div class="page" :class="{ narrow: route.path !== '/admin/program' }">
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="route.path === '/admin/program'">
-      <RouterLink class="link" to="/admin">← Dashboard admin</RouterLink>
+      <RouterLink class="link" to="/admin"><AppIcon name="arrow-left" :size="16" /> Dashboard admin</RouterLink>
       <div class="sec-h">
         <h1>Kelola program</h1>
         <RouterLink class="btn" to="/admin/program/baru">Tambah program</RouterLink>

@@ -1,13 +1,14 @@
 <script setup>
+import AppIcon from '../components/AppIcon.vue'
 import { computed } from 'vue'
 import { user, progress } from '../services/session'
-import { pathways, programs } from '../services/catalog'
+import { pathways, programs, registrationClosed } from '../services/catalog'
 import StudyProgress from '../components/StudyProgress.vue'
 import ProgramList from '../components/ProgramList.vue'
 
 const latest = computed(() => progress.value[0])
 const related = computed(() =>
-  programs.filter((p) => p.pathways.includes(latest.value.path)).slice(0, 3),
+  programs.filter((p) => !registrationClosed(p) && p.pathways.includes(latest.value.path)).slice(0, 3),
 )
 const other = computed(() =>
   pathways.filter((p) => !progress.value.some((item) => item.path === p)).slice(0, 3),
@@ -21,7 +22,7 @@ const other = computed(() =>
     <StudyProgress :entry="latest" />
     <div class="sec-h">
       <h2>Program belajar</h2>
-      <RouterLink class="link" to="/program">Lihat semua →</RouterLink>
+      <RouterLink class="link" to="/program">Lihat semua <AppIcon name="arrow-right" :size="16" /></RouterLink>
     </div>
     <ProgramList :programs="related" />
     <section v-if="other.length">

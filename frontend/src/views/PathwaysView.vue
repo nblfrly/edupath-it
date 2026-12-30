@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { ArrowUpRight, Search, Route } from '@lucide/vue'
+import AppIcon from '../components/AppIcon.vue'
 import { pathways } from '../services/catalog'
 
 const term = ref('')
@@ -19,7 +19,7 @@ const results = computed(() =>
     <h1>Pilih jalur karier</h1>
     <p>Temukan bidang yang ingin kamu pelajari.</p>
     <form class="search" role="search" @submit.prevent="$refs.list.focus()">
-      <Search :size="20" />
+      <AppIcon name="search" :size="20" />
       <input
         v-model="term"
         type="search"
@@ -30,12 +30,12 @@ const results = computed(() =>
     </form>
     <div ref="list" tabindex="-1" class="grid g3">
       <RouterLink v-for="path in results" :key="path.id" class="row" :to="'/jalur/' + path.slug">
-        <Route :size="20" />
+        <AppIcon name="route" :size="20" />
         <div>
           <h3>{{ path.name }}</h3>
           <small class="muted">{{ path.skills }}</small>
         </div>
-        <ArrowUpRight :size="20" />
+        <AppIcon name="arrow-up-right" :size="20" />
       </RouterLink>
     </div>
     <p v-if="!results.length" role="status">Jalur tidak ditemukan. Coba kata kunci lain.</p>

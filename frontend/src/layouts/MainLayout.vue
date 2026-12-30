@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Menu, Moon, Sun, X } from '@lucide/vue'
+import AppIcon from '../components/AppIcon.vue'
 import { user, isAdmin } from '../services/session'
 import { api } from '../services/api'
 
@@ -69,8 +69,8 @@ function closeMenu() {
         aria-label="Menu utama"
         @click="menuOpen = !menuOpen"
       >
-        <X v-if="menuOpen" />
-        <Menu v-else />
+        <AppIcon name="x" v-if="menuOpen" />
+        <AppIcon name="menu" v-else />
       </button>
       <nav id="menu" :class="{ open: menuOpen }" @click="menuOpen = false">
         <RouterLink to="/jalur">Roadmap</RouterLink>
@@ -92,8 +92,8 @@ function closeMenu() {
         :aria-label="dark ? 'Gunakan tema terang' : 'Gunakan tema gelap'"
         @click="dark = !dark"
       >
-        <Sun v-if="dark" :size="20" />
-        <Moon v-else :size="20" />
+        <AppIcon name="sun" v-if="dark" :size="20" />
+        <AppIcon name="moon" v-else :size="20" />
       </button>
       <details
         v-if="user"
@@ -123,7 +123,7 @@ function closeMenu() {
   <main><RouterView :key="route.path" /></main>
   <footer>
     <RouterLink to="/">EduPath IT</RouterLink>
-    <RouterLink to="/review-cv">Review CV <ArrowRight :size="16" /></RouterLink>
+    <RouterLink to="/review-cv">Review CV <AppIcon name="arrow-right" :size="16" /></RouterLink>
   </footer>
 </template>
 
@@ -198,7 +198,7 @@ button {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .theme svg {
+  .theme .icon {
     animation: turn 260ms ease-out;
   }
   .account[open] .dropdown,

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { LayoutDashboard, Users, Route, BookOpen, FileText, Plus, ArrowUpRight, RefreshCw } from '@lucide/vue'
+import AppIcon from '../components/AppIcon.vue'
 import { user } from '../services/session'
 import { api } from '../services/api'
 import RegistrationChart from '../components/RegistrationChart.vue'
@@ -11,18 +11,18 @@ const error = ref('')
 const expanded = ref(false)
 const active = ref('overview')
 const sections = [
-  ['overview', 'Ringkasan', LayoutDashboard],
-  ['roadmaps', 'Roadmap', Route],
-  ['users', 'Pengguna', Users],
-  ['programs', 'Program', BookOpen],
-  ['reviews', 'Review CV', FileText],
+  ['overview', 'Ringkasan', 'layout-dashboard'],
+  ['roadmaps', 'Roadmap', 'route'],
+  ['users', 'Pengguna', 'users'],
+  ['programs', 'Program', 'book-open'],
+  ['reviews', 'Review CV', 'file-text'],
 ]
 
 const metrics = computed(() => [
-  ['users', 'Pengguna', stats.value.users, Users],
-  ['roadmaps', 'Roadmap aktif', stats.value.paths, Route],
-  ['programs', 'Program aktif', stats.value.programs, BookOpen],
-  ['reviews', 'Review tersimpan', stats.value.reviews.total, FileText],
+  ['users', 'Pengguna', stats.value.users, 'users'],
+  ['roadmaps', 'Roadmap aktif', stats.value.paths, 'route'],
+  ['programs', 'Program aktif', stats.value.programs, 'book-open'],
+  ['reviews', 'Review tersimpan', stats.value.reviews.total, 'file-text'],
 ])
 const incomplete = computed(() => stats.value.roadmaps.filter(p => !p.topics || Number(p.missing)))
 const ranking = computed(() => stats.value.roadmaps.slice(0, expanded.value ? undefined : 5))
@@ -56,7 +56,7 @@ onMounted(refresh)
     <nav aria-label="Bagian dashboard" v-if="stats">
       <button v-for="[id, label, icon] in sections" :key="id"
         :aria-current="active === id ? 'location' : undefined" @click="jump(id)">
-        <component :is="icon" :size="18" /> {{ label }}
+        <AppIcon :name="icon" :size="18" /> {{ label }}
       </button>
     </nav>
     <div class="content">
@@ -64,12 +64,12 @@ onMounted(refresh)
         <h1>Dashboard admin</h1>
         <div class="actions">
           <RouterLink v-if="user.role === 'super_admin'" class="outline" to="/admin/pengguna">
-            <Users :size="17" /> Kelola pengguna
+            <AppIcon name="users" :size="17" /> Kelola pengguna
           </RouterLink>
           <button class="outline" aria-label="Muat ulang statistik" :disabled="busy" @click="refresh">
-            <RefreshCw :size="17" />
+            <AppIcon name="refresh-cw" :size="17" />
           </button>
-          <RouterLink class="btn" to="/admin/program/baru"><Plus :size="18" /> Tambah program</RouterLink>
+          <RouterLink class="btn" to="/admin/program/baru"><AppIcon name="plus" :size="18" /> Tambah program</RouterLink>
         </div>
       </div>
       <p v-if="error" role="alert">{{ error }}</p>
@@ -77,7 +77,7 @@ onMounted(refresh)
       <template v-if="stats">
         <div class="metrics">
           <button v-for="[id, label, total, icon] in metrics" :key="id" @click="jump(id)">
-            <component :is="icon" :size="18" /> {{ label }}
+            <AppIcon :name="icon" :size="18" /> {{ label }}
             <strong>{{ total }}</strong>
           </button>
         </div>
@@ -140,7 +140,7 @@ onMounted(refresh)
             <p v-if="!incomplete.length">Semua topik sudah memiliki tautan belajar.</p>
             <RouterLink class="item" v-for="path in incomplete" :key="path.slug" :to="'/jalur/' + path.slug">
               <span>{{ path.name }}<small>{{ path.topics ? path.missing + ' topik tanpa sumber' : 'Belum ada topik' }}</small></span>
-              <ArrowUpRight :size="17" />
+              <AppIcon name="arrow-up-right" :size="17" />
             </RouterLink>
           </section>
         </div>
@@ -213,7 +213,7 @@ h1 { font-size: clamp(1.6rem, 3vw, 2rem); }
   text-align: left;
 }
 .metrics button:hover { border-color: var(--primary); }
-.metrics svg, .item svg { color: var(--primary); }
+.metrics .icon, .item .icon { color: var(--primary); }
 .metrics strong {
   width: 100%;
   font-size: 2rem;
@@ -265,6 +265,6 @@ section p { margin-top: 12px; }
   .metrics, .panels { gap: 10px; }
   .metrics button, .dashboard section { padding: 14px; }
   .metrics button { font-size: 0.8rem; }
-  .metrics svg { display: none; }
+  .metrics .icon { display: none; }
 }
 </style>

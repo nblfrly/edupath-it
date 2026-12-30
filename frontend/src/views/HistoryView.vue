@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { FileText } from '@lucide/vue'
+import AppIcon from '../components/AppIcon.vue'
 import { api } from '../services/api'
 import NotFoundView from './NotFoundView.vue'
 
@@ -82,7 +82,7 @@ async function remove(row) {
       <p>{{ rows.length }} dari 5 hasil tersimpan di akunmu.</p>
       <div v-for="row in rows" :key="row.id" class="row">
         <RouterLink class="actions link" :to="'/review-cv/' + row.id">
-          <FileText :size="18" /> {{ row.name }} · {{ Number(row.average_score) }}/100 ·
+          <AppIcon name="file-text" :size="18" /> {{ row.name }} · {{ Number(row.average_score) }}/100 ·
           {{ row.created_at.slice(0, 10) }}
         </RouterLink>
         <button class="bare danger" @click="remove(row)">Hapus</button>

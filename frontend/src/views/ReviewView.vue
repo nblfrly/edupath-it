@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Upload } from '@lucide/vue'
+import AppIcon from '../components/AppIcon.vue'
 import { api } from '../services/api'
 import { pathways } from '../services/catalog'
 import { progress } from '../services/session'
@@ -154,7 +154,7 @@ async function submit() {
     </p>
     <form class="stack" @submit.prevent="submit">
       <label class="panel">
-        <strong class="actions"><Upload :size="18" /> Unggah CV dalam PDF</strong>
+        <strong class="actions"><AppIcon name="upload" :size="18" /> Unggah CV dalam PDF</strong>
         <span class="muted">PDF teks atau hasil pindai, maksimal 4 MB. Groq menerima hingga 3 halaman pindai.</span>
         <input ref="file" required type="file" accept=".pdf,application/pdf" :disabled="busy" @change="consent = false" />
       </label>

@@ -1,8 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Check, ArrowUpRight, List, Network } from '@lucide/vue'
+import AppIcon from '../components/AppIcon.vue'
 import { useRoute } from 'vue-router'
-import { pathways, programs, external } from '../services/catalog'
+import { pathways, programs, registrationClosed, external } from '../services/catalog'
 import { user, progress, track } from '../services/session'
 import ProgramList from '../components/ProgramList.vue'
 import NotFoundView from './NotFoundView.vue'
@@ -10,7 +10,7 @@ import NotFoundView from './NotFoundView.vue'
 const route = useRoute()
 const path = pathways.find((p) => p.slug === route.params.slug)
 const reference = external(path?.source_url)
-const related = programs.filter((p) => p.pathways.includes(path))
+const related = programs.filter((p) => !registrationClosed(p) && p.pathways.includes(path))
 const entry = computed(() => progress.value.find((item) => item.path === path))
 const selected = ref(
   path?.topics.find((t) => t.id === Number(route.query.topik)) ??
@@ -25,17 +25,31 @@ const busy = ref(false)
 const error = ref('')
 const notice = ref('')
 const stages = {
+  'full-stack-developer': ['Antarmuka', 'Server dan data', 'Pengujian dan rilis'],
+  'data-analyst': ['Persiapan data', 'Analisis SQL', 'Pelaporan'],
+  'data-scientist': ['Persiapan data', 'Eksplorasi dan hipotesis', 'Pemodelan'],
+  'machine-learning-engineer': ['Fondasi model', 'Validasi dan optimasi', 'Operasi model'],
+  'ui-ux-designer': ['Riset', 'Desain antarmuka', 'Validasi dan serah terima'],
+  'cloud-engineer': ['Komputasi', 'Jaringan dan penyimpanan', 'Operasi layanan'],
+  'network-engineer': ['Protokol dan alamat', 'Layanan jaringan', 'Operasi jaringan'],
   'frontend-developer': ['Fondasi web', 'Layout dan interaksi', 'JavaScript dan alat kerja', 'Vue dan TypeScript', 'Kualitas dan rilis'],
   'backend-developer': ['Fondasi server', 'Pemrograman dan data', 'Transaksi dan autentikasi', 'Akses dan desain API', 'Operasional layanan'],
   'cybersecurity-analyst': ['Dasar komputer', 'Jaringan komputer', 'Keamanan sistem', 'Analisis ancaman'],
 }
 const projects = {
+  'full-stack-developer': 'Bangun katalog dengan Vue, PHP dan MySQL. Uji pencarian, login dan hak edit, lalu jalankan aplikasinya lewat Docker Compose.',
+  'data-analyst': 'Olah transaksi contoh menjadi dashboard bulanan. Cocokkan total dengan SQL, jelaskan dua tren dan usulkan satu tindakan.',
+  'data-scientist': 'Prediksi waktu pengiriman. Bandingkan model dengan median data latih dan jelaskan tiga prediksi yang paling meleset.',
+  'machine-learning-engineer': 'Sajikan model klasifikasi melalui API lokal. Sertakan validasi input, metrik uji dan panduan reproduksi hasil.',
+  'ui-ux-designer': 'Buat prototipe pencarian kelas di Figma. Dokumentasikan hasil uji pengguna dan perubahan desain yang kamu buat.',
+  'cloud-engineer': 'Rancang layanan katalog dengan dua zona. Sertakan diagram jaringan, rencana pemulihan dan perkiraan biaya bulanan.',
+  'network-engineer': 'Rancang jaringan dua ruang kelas. Buat tabel alamat, diagram dan prosedur diagnosis saat satu perangkat kehilangan koneksi.',
   'frontend-developer': 'Buat katalog Vue dengan pencarian, filter, dan halaman detail. Uji pada lebar 360 piksel dan desktop. Pastikan semua kontrol dapat dijangkau dengan keyboard dan tautan detail tetap berfungsi setelah halaman dimuat ulang.',
   'backend-developer': 'Bangun API katalog dengan PHP dan MySQL di Docker. Buktikan bahwa pengunjung bisa membaca katalog, hanya admin bisa mengubahnya, dan data bisa dipulihkan dari backup. Sertakan spesifikasi OpenAPI dan hasil tes.',
   'cybersecurity-analyst': 'Susun laporan dari log latihan tanpa data pribadi. Sertakan kronologi, bukti, tingkat risiko, dan alasan penentuan prioritas. Jelaskan cara memulihkan layanan dan memeriksa keberhasilan pemulihan.',
 }
 const groups = []
-const groupSize = stages[path?.slug]?.length === 5 ? 5 : 6
+const groupSize = Math.ceil((path?.topics.length || 1) / (stages[path?.slug]?.length || 1))
 for (let i = 0; i < (path?.topics.length ?? 0); i += groupSize) {
   groups.push({
     name: stages[path.slug]?.[i / groupSize] ?? path.name,
@@ -88,13 +102,13 @@ function skip() {
     <progress :value="entry?.percent ?? 0" max="100" aria-label="Progres jalur" />
     <div class="actions">
       <button class="outline actions" :aria-pressed="!list" @click="list = false">
-        <Network :size="16" /> Peta
+        <AppIcon name="network" :size="16" /> Peta
       </button>
       <button class="outline actions" :aria-pressed="list" @click="list = true">
-        <List :size="16" /> Daftar
+        <AppIcon name="list" :size="16" /> Daftar
       </button>
       <a v-if="reference" class="link actions" :href="reference" target="_blank" rel="noopener noreferrer">
-        Referensi roadmap.sh <ArrowUpRight :size="16" />
+        Referensi roadmap.sh <AppIcon name="arrow-up-right" :size="16" />
       </a>
       <small v-else class="muted">Selesai / Dipelajari / Belum dimulai</small>
     </div>
@@ -111,7 +125,7 @@ function skip() {
               :aria-pressed="selected === topic"
               @click="select(topic)"
             >
-              <Check v-if="completed(topic)" :size="16" aria-label="Selesai" />
+              <AppIcon name="check" v-if="completed(topic)" :size="16" aria-label="Selesai" />
               {{ topic.name }}
             </button>
           </div>
@@ -140,12 +154,12 @@ function skip() {
           "
         >
           {{ provider ? 'Buka materi di ' + provider : 'Cari materi di Coursera' }}
-          <ArrowUpRight :size="16" />
+          <AppIcon name="arrow-up-right" :size="16" />
         </a>
         <template v-if="related.length">
           <h3>Program terkait</h3>
           <RouterLink class="link" :to="'/program/' + related[0].id"
-            >{{ related[0].title }} →</RouterLink
+            >{{ related[0].title }} <AppIcon name="arrow-right" :size="16" /></RouterLink
           >
         </template>
         <div class="stack">
@@ -268,7 +282,7 @@ aside {
   .topics button {
     transition: background-color 180ms, color 180ms, border-color 180ms;
   }
-  .topics .done svg {
+  .topics .done .icon {
     animation: confirm 260ms ease-out;
   }
 }

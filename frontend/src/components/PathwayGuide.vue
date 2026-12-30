@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowUpRight } from '@lucide/vue'
+import AppIcon from './AppIcon.vue'
 import { pathways } from '../services/catalog'
 
 const interests = {
@@ -26,7 +26,7 @@ const options = pathways.filter((path) => interests[path.slug])
     <div class="grid g3">
       <RouterLink v-for="path in options" :key="path.id" :to="'/jalur/' + path.slug">
         {{ interests[path.slug] }}
-        <span>{{ path.name }} <ArrowUpRight :size="16" /></span>
+        <span>{{ path.name }} <AppIcon name="arrow-up-right" :size="16" /></span>
       </RouterLink>
     </div>
   </details>

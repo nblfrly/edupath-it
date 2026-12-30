@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search } from '@lucide/vue'
+import AppIcon from './AppIcon.vue'
 import { pathways } from '../services/catalog'
 
 const route = useRoute()
@@ -33,7 +33,7 @@ function search() {
 <template>
   <form role="search" @submit.prevent="search">
     <div class="search">
-      <Search :size="20" />
+      <AppIcon name="search" :size="20" />
       <input
         v-model="term"
         type="search"

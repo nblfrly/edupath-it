@@ -1,20 +1,8 @@
 <script setup>
 import { computed, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  ChartColumn,
-  Cloud,
-  CodeXml,
-  Database,
-  PenTool,
-  Route,
-  Search,
-  ShieldCheck,
-} from '@lucide/vue'
-import { pathways, programs } from '../services/catalog'
+import AppIcon from '../components/AppIcon.vue'
+import { pathways, programs, registrationClosed } from '../services/catalog'
 import { user } from '../services/session'
 import PathwayGuide from '../components/PathwayGuide.vue'
 
@@ -41,18 +29,18 @@ const shortcuts = [
 ]
 
 const icons = {
-  'cybersecurity-analyst': ShieldCheck,
-  'frontend-developer': CodeXml,
-  'backend-developer': Database,
-  'data-analyst': ChartColumn,
-  'ui-ux-designer': PenTool,
-  'cloud-engineer': Cloud,
+  'cybersecurity-analyst': 'shield-check',
+  'frontend-developer': 'code-xml',
+  'backend-developer': 'database',
+  'data-analyst': 'chart-column',
+  'ui-ux-designer': 'pen-tool',
+  'cloud-engineer': 'cloud',
 }
 
 const careers = Object.keys(icons)
   .map((slug) => pathways.find((path) => path.slug === slug))
   .filter(Boolean)
-const featured = programs.slice(0, 3)
+const featured = programs.filter(p => !registrationClosed(p)).slice(0, 3)
 const results = computed(() => {
   if (!filter.value) return careers
   const keyword = filter.value.toLowerCase()
@@ -81,14 +69,8 @@ function search() {
 <template>
   <section :class="isNew ? 'welcome' : 'hero'">
     <template v-if="!isNew">
-      <svg v-for="side in ['left', 'right']" :key="side" class="trail" :class="side"
-        viewBox="0 0 200 420" aria-hidden="true">
-        <path pathLength="1" d="M154 12H76Q54 12 54 34V152Q54 174 76 174H126Q148 174 148 196V270Q148 292 126 292H44Q22 292 22 314V408" />
-        <circle cx="154" cy="12" r="5" />
-        <circle cx="54" cy="94" r="8" />
-        <circle cx="148" cy="236" r="6" />
-        <circle cx="22" cy="408" r="5" />
-      </svg>
+      <img v-for="side in ['left', 'right']" :key="side" class="trail" :class="side"
+        src="/images/trail.svg" alt="" />
     </template>
     <div>
       <template v-if="isNew">
@@ -107,7 +89,7 @@ function search() {
         <p>Pilih tujuan karier, pelajari skill yang kamu butuhkan, dan temukan program belajar.</p>
       </template>
       <form role="search" @submit.prevent="search">
-        <Search :size="20" />
+        <AppIcon name="search" :size="20" />
         <input
           v-model="term"
           type="search"
@@ -126,7 +108,7 @@ function search() {
       </div>
     </div>
     <RouterLink v-if="!isNew" class="explore" to="/#jalur">
-      Jelajahi roadmap <ArrowDown :size="16" />
+      Jelajahi roadmap <AppIcon name="arrow-down" :size="16" />
     </RouterLink>
   </section>
 
@@ -140,12 +122,12 @@ function search() {
     </p>
     <div class="careers">
       <RouterLink v-for="path in results" :key="path.id" :to="'/jalur/' + path.slug">
-        <component :is="icons[path.slug] || Route" :size="20" />
+        <AppIcon :name="icons[path.slug] || 'route'" :size="20" />
         <div>
           <h3>{{ path.name }}</h3>
           <small>{{ path.skills || path.description }}</small>
         </div>
-        <ArrowUpRight :size="20" />
+        <AppIcon name="arrow-up-right" :size="20" />
       </RouterLink>
     </div>
   </section>
@@ -154,7 +136,7 @@ function search() {
   <section v-else class="programs">
     <div class="heading">
       <h2>Program belajar</h2>
-      <RouterLink to="/program">Lihat semua <ArrowRight :size="16" /></RouterLink>
+      <RouterLink to="/program">Lihat semua <AppIcon name="arrow-right" :size="16" /></RouterLink>
     </div>
     <div class="grid g3">
       <RouterLink
@@ -168,7 +150,7 @@ function search() {
         {{ program.provider_name }}
         <div class="details">
           {{ program.mode }}
-          <span>Lihat detail <ArrowRight :size="16" /></span>
+          <span>Lihat detail <AppIcon name="arrow-right" :size="16" /></span>
         </div>
       </RouterLink>
     </div>
@@ -206,29 +188,18 @@ section {
     top: 46%;
     translate: 0 -50%;
     pointer-events: none;
-    fill: none;
-    stroke: color-mix(in srgb, var(--primary) 26%, transparent);
-    stroke-width: 1.5;
+    opacity: 0.7;
   }
   .right {
     right: 0;
     rotate: 180deg;
   }
-  .trail circle {
-    fill: var(--surface);
-    stroke: color-mix(in srgb, var(--primary) 55%, var(--surface));
-  }
-  .trail circle:nth-of-type(2) {
-    fill: var(--avatar);
-    stroke-width: 3;
+  [data-theme="dark"] .trail {
+    filter: brightness(0.7);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .trail path {
-    stroke-dasharray: 1;
-    animation: trace 1.1s ease-out both;
-  }
   .hero h1 span,
   .hero p,
   .hero form,
@@ -238,18 +209,14 @@ section {
   .hero p { animation-delay: 60ms; }
   .hero form { animation-delay: 110ms; }
   .shortcuts { animation-delay: 160ms; }
-  .explore svg {
+  .explore .icon {
     transition: translate 180ms ease-out;
   }
-  .explore:hover svg {
+  .explore:hover .icon {
     translate: 0 4px;
   }
 }
 
-@keyframes trace {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
 
 h1 {
   font-size: clamp(2.125rem, 10.8vw, 5rem);
