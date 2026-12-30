@@ -8,6 +8,12 @@ async function check(path, status, type) {
     signal: AbortSignal.timeout(8000),
   })
   assert.equal(response.status, status, path)
+  if (path === '/') {
+    const policy = response.headers.get('content-security-policy')
+    assert.match(policy, /script-src 'self';/)
+    assert.match(policy, /frame-ancestors 'none'/)
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
+  }
   if (type) assert.match(response.headers.get('content-type'), type, path)
   console.log(status, path)
   return response.text()

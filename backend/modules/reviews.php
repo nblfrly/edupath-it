@@ -74,7 +74,7 @@ function reviews(): array
 function reviewCv(): array
 {
     $user = requireUser();
-    $input = jsonInput();
+    $input = jsonInput(6 * 1024 * 1024);
     $method = $input['method'] ?? null;
     if (!in_array($method, ['gemini', 'groq'], true)) {
         fail(422, 'INVALID_METHOD', 'Pilih Google Gemini atau Groq.');

@@ -62,7 +62,7 @@ async function readPdf(pdf) {
   }
   const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist')
   GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
-  const task = getDocument({ data: await pdf.arrayBuffer() })
+  const task = getDocument({ data: await pdf.arrayBuffer(), isEvalSupported: false, useWasm: false })
   try {
     const doc = await task.promise
     let text = ''

@@ -31,7 +31,7 @@ export function external(url) {
   if (!url) return
   try {
     const link = new URL(url)
-    if (link.protocol === 'https:' && !link.hostname.endsWith('example.com')) return link.href
+    if (link.protocol === 'https:' && !link.username && !link.password && !link.hostname.endsWith('example.com')) return link.href
   } catch {
     return
   }

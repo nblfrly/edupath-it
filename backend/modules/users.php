@@ -19,8 +19,8 @@ function changeUserRole(): array
     }
 
     $password = $input['password'] ?? null;
-    $hash = query('SELECT password_hash FROM users WHERE id=?', [$actor['id']])->fetchColumn();
-    if (!is_string($password) || strlen($password) > 72 || !password_verify($password, $hash)) {
+    $account = query('SELECT id, password_hash FROM users WHERE id=?', [$actor['id']])->fetch();
+    if (!$account || !verifyAccountPassword($account, $password)) {
         fail(403, 'INVALID_PASSWORD', 'Kata sandi Super Admin salah.');
     }
 

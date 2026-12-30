@@ -18,5 +18,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 WORKDIR /var/www/html
 COPY backend/ /var/www/backend/
 COPY docker/apache.conf /etc/apache2/conf-enabled/edupath.conf
-RUN a2enmod rewrite && apache2ctl configtest
+RUN a2enmod rewrite headers \
+    && printf 'expose_php=Off\ndisplay_errors=Off\nsession.gc_maxlifetime=1800\n' > "$PHP_INI_DIR/conf.d/edupath.ini" \
+    && apache2ctl configtest
 COPY --from=frontend /build/dist/ ./

@@ -14,6 +14,12 @@ function catalog(): array
     return compact('paths', 'topics', 'programs', 'links');
 }
 
+function validProgramUrl(string $url): bool
+{
+    return filter_var($url, FILTER_VALIDATE_URL) && parse_url($url, PHP_URL_SCHEME) === 'https'
+        && parse_url($url, PHP_URL_USER) === null;
+}
+
 function programDetails(array $input): array
 {
     $fields = [];
@@ -23,7 +29,7 @@ function programDetails(array $input): array
         }
     }
     $source = $fields['source_url'] ?? null;
-    if ($source && (!filter_var($source, FILTER_VALIDATE_URL) || parse_url($source, PHP_URL_SCHEME) !== 'https')) {
+    if ($source !== null && !validProgramUrl($source)) {
         fail(422, 'INVALID_SOURCE', 'Tautan sumber harus menggunakan HTTPS.');
     }
     if (isset($input['registration_status'])) {
@@ -57,7 +63,7 @@ function saveProgram(): array
     $input = jsonInput();
     $id = isset($input['id']) ? positiveId($input['id']) : null;
     $paths = $input['paths'] ?? [];
-    if (!is_array($paths) || !$paths) {
+    if (!is_array($paths) || !$paths || count($paths) > 100) {
         fail(422, 'MISSING_PATH', 'Pilih minimal satu jalur.');
     }
     $paths = array_unique(array_map('positiveId', $paths));
@@ -66,9 +72,12 @@ function saveProgram(): array
         fail(422, 'INVALID_MODE', 'Pilih mode belajar.');
     }
 
-    $url = trim((string) ($input['registration_url'] ?? ''));
-    if ($url !== '' && (strlen($url) > 500 || !filter_var($url, FILTER_VALIDATE_URL)
-        || parse_url($url, PHP_URL_SCHEME) !== 'https')) {
+    $url = $input['registration_url'] ?? '';
+    if (!is_string($url)) {
+        fail(422, 'INVALID_URL', 'Gunakan URL HTTPS yang valid.');
+    }
+    $url = trim($url);
+    if ($url !== '' && (strlen($url) > 500 || !validProgramUrl($url))) {
         fail(422, 'INVALID_URL', 'Gunakan URL HTTPS yang valid.');
     }
     $deadline = ($input['deadline'] ?? '') ?: null;

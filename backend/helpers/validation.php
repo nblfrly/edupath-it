@@ -11,15 +11,19 @@ function field(array $input, string $key, int $limit): string
     return trim($value);
 }
 
-function jsonInput(): array
+function jsonInput(int $limit = 65536): array
 {
     $type = explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0];
     if (strtolower(trim($type)) !== 'application/json') {
         fail(415, 'UNSUPPORTED_MEDIA_TYPE', 'Gunakan application/json.');
     }
 
+    $body = file_get_contents('php://input', false, null, 0, $limit + 1);
+    if (strlen($body) > $limit) {
+        fail(413, 'BODY_TOO_LARGE', 'Ukuran permintaan terlalu besar.');
+    }
     try {
-        $input = json_decode(file_get_contents('php://input'), false, 64, JSON_THROW_ON_ERROR);
+        $input = json_decode($body, false, 64, JSON_THROW_ON_ERROR);
     } catch (JsonException $error) {
         fail(400, 'INVALID_JSON', 'Format JSON tidak valid.');
     }

@@ -16,9 +16,17 @@ function startSession(): void
         'cookie_secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https',
         'cookie_samesite' => 'Lax',
+        'cookie_path' => '/',
     ])) {
         throw new RuntimeException('Gagal memulai sesi.');
     }
+    $now = time();
+    if ($now - ($_SESSION['last_seen'] ?? $now) >= 1800 || $now - ($_SESSION['started'] ?? $now) >= 43200) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
+    $_SESSION['started'] ??= $now;
+    $_SESSION['last_seen'] = $now;
 }
 
 function sessionUser(): ?array

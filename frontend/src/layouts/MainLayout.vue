@@ -83,6 +83,7 @@ function closeMenu() {
           <RouterLink v-if="isAdmin" class="mobile-register" to="/admin"
             >Admin</RouterLink
           >
+          <RouterLink class="mobile-register" to="/kata-sandi">Ganti kata sandi</RouterLink>
           <button class="bare mobile-register" @click="logout">Keluar</button>
         </template>
       </nav>
@@ -108,6 +109,7 @@ function closeMenu() {
         <div class="dropdown">
           <RouterLink v-if="isAdmin" to="/admin">Dashboard admin</RouterLink>
           <RouterLink to="/riwayat">Riwayat review</RouterLink>
+          <RouterLink to="/kata-sandi">Ganti kata sandi</RouterLink>
           <button class="bare" @click="logout">Keluar</button>
         </div>
       </details>

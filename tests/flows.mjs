@@ -31,7 +31,14 @@ const path = paths.find((p) => p.slug === 'cybersecurity-analyst')
 const skills = topics.filter((t) => t.pathway_id === path.id)
 assert.ok(skills.length >= 2)
 await request('progress', 'PUT', {}, 401)
-const signup = await request('users', 'POST', { name: 'Uji EduPath', email, password })
+const name = "D'Angelo <Tim A> & B"
+const signup = await request('users', 'POST', { name, email, password })
+assert.equal(signup.user.name, name)
+assert.equal(signup.user.role, 'user')
+assert.equal((await request('session')).user.name, name)
+const missingHeader = await fetch(base + 'session', { method: 'DELETE', headers: { cookie } })
+assert.equal(missingHeader.status, 403)
+assert.equal((await request('session')).user.id, signup.user.id)
 assert.equal(signup.user.hasPathway, false)
 await request('admin', 'GET', undefined, 403)
 await request('admin/programs', 'POST', {}, 403)
@@ -130,7 +137,7 @@ async function testAdmin() {
     provider_name: 'EduPath Test',
     mode: 'online',
     paths: [path.id],
-    description: 'Data pengujian otomatis',
+    description: name,
     registration_status: 'open',
     deadline: stats.registrations.at(-1).date,
     source_url: 'https://example.org/',
@@ -141,10 +148,13 @@ async function testAdmin() {
     fee_amount: 150000,
     fee_currency: 'IDR',
   }
+  await request('admin/programs', 'POST', { ...item, source_url: 'http://example.org/' }, 422)
+  await request('admin/programs', 'POST', { ...item, registration_url: 'mailto:test@example.test' }, 422)
   const { id } = await request('admin/programs', 'POST', item)
   assert.ok((await request('admin')).deadlines.some(entry => entry.id == id))
   await request('admin/programs', 'PUT', { ...item, id, mode: 'hybrid' })
   const updated = (await request('catalog')).programs.find((p) => p.id === id)
+  assert.equal(updated.description, name)
   assert.equal(updated.mode, 'hybrid')
   assert.equal(Number(updated.fee_amount), item.fee_amount)
   for (const key of ['location', 'duration_label', 'requirements', 'registration_status', 'source_url', 'fee_currency']) {
@@ -183,3 +193,20 @@ await request('admin', 'GET', undefined, 401)
 await request('session', 'POST', { email, password })
 await request('admin', 'GET', undefined, 403)
 console.log('OK konfirmasi, promosi, pencabutan dan pembatalan sesi')
+
+const previousSession = cookie
+cookie = ''
+await request('session', 'POST', { email, password })
+const newPassword = randomUUID()
+await request('password', 'PUT', { password, newPassword: 'short' }, 422)
+await request('password', 'PUT', { password, newPassword })
+cookie = previousSession
+await request('reviews', 'GET', undefined, 401)
+await request('session', 'POST', { email, password: newPassword })
+await request('session', 'DELETE')
+compose('exec', '-T', 'web', 'php', '-r', `
+  require "/var/www/backend/bootstrap.php";
+  query("INSERT INTO auth_limits (user_id, started_at, attempts) VALUES (?, ?, 5)", [$argv[1], time()]);
+`, String(user.id))
+await request('session', 'POST', { email, password: newPassword }, 429)
+console.log('OK data literal, sandi, sesi dan batas login')

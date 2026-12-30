@@ -35,6 +35,41 @@ function profile(): ?array
     return $user;
 }
 
+function verifyAccountPassword(array $user, mixed $password): bool
+{
+    $id = $user['id'];
+    $now = time();
+    $cutoff = $now - 600;
+    $db = database();
+    $db->beginTransaction();
+    query('INSERT INTO auth_limits (user_id, started_at, attempts) VALUES (?, ?, 1)
+        ON DUPLICATE KEY UPDATE attempts = IF(started_at <= ?, 1, attempts + 1),
+        started_at = IF(started_at <= ?, ?, started_at)', [$id, $now, $cutoff, $cutoff, $now]);
+    $limit = query('SELECT attempts, started_at FROM auth_limits WHERE user_id=?', [$id])->fetch();
+    if ($limit['attempts'] > 5) {
+        $db->rollBack();
+        $seconds = $limit['started_at'] + 600 - $now;
+        header("Retry-After: $seconds");
+        $minutes = ceil($seconds / 60);
+        fail(429, 'AUTH_LIMIT', "Terlalu banyak percobaan. Coba lagi dalam $minutes menit.");
+    }
+    $db->commit();
+
+    if (!is_string($password) || strlen($password) > 72 || str_contains($password, "\0")
+        || !password_verify($password, $user['password_hash'] ?? '')) {
+        return false;
+    }
+    query('DELETE FROM auth_limits WHERE user_id=?', [$id]);
+    return true;
+}
+
+function validateNewPassword(mixed $password): void
+{
+    if (!is_string($password) || strlen($password) > 72 || mb_strlen($password) < 15 || str_contains($password, "\0")) {
+        fail(422, 'WEAK_PASSWORD', 'Gunakan minimal 15 karakter dan maksimal 72 byte.');
+    }
+}
+
 function authenticate(bool $register): array
 {
     $input = jsonInput();
@@ -45,9 +80,7 @@ function authenticate(bool $register): array
     }
     if ($register) {
         $name = field($input, 'name', 100);
-        if (strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0")) {
-            fail(422, 'WEAK_PASSWORD', 'Gunakan kata sandi sepanjang 8–72 byte.');
-        }
+        validateNewPassword($password);
         try {
             query('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
                 [$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
@@ -60,13 +93,40 @@ function authenticate(bool $register): array
     }
 
     $user = query('SELECT id, role_version, password_hash FROM users WHERE email = ?', [$email])->fetch();
-    if (!$user || !password_verify($password, $user['password_hash'] ?? '')) {
+    if (!$user || !verifyAccountPassword($user, $password)) {
         fail(401, 'INVALID_LOGIN', 'Email atau kata sandi salah.');
     }
     startSession();
     session_regenerate_id(true);
-    $_SESSION = ['user' => ['id' => $user['id']], 'role_version' => $user['role_version']];
+    $_SESSION = [
+        'user' => ['id' => $user['id']],
+        'role_version' => $user['role_version'],
+        'started' => time(),
+        'last_seen' => time(),
+    ];
     return ['user' => profile()];
+}
+
+function changePassword(): array
+{
+    $user = requireUser();
+    $input = jsonInput();
+    $next = $input['newPassword'] ?? null;
+    validateNewPassword($next);
+    $account = query('SELECT id, password_hash FROM users WHERE id=?', [$user['id']])->fetch();
+    if (!$account || !verifyAccountPassword($account, $input['password'] ?? null)) {
+        fail(403, 'INVALID_PASSWORD', 'Kata sandi saat ini salah.');
+    }
+    if ($next === $input['password']) {
+        fail(422, 'SAME_PASSWORD', 'Pilih kata sandi yang berbeda.');
+    }
+    $changed = query('UPDATE users SET password_hash=?, role_version=role_version+1
+        WHERE id=? AND role_version=? AND password_hash=?',
+        [password_hash($next, PASSWORD_DEFAULT), $user['id'], $_SESSION['role_version'], $account['password_hash']]);
+    if (!$changed->rowCount()) {
+        fail(409, 'ACCOUNT_CHANGED', 'Akun berubah. Silakan masuk kembali.');
+    }
+    return logout();
 }
 
 function logout(): array

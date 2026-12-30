@@ -36,6 +36,7 @@ const router = createRouter({
         page('jalur/:slug', 'Detail jalur', () => import('../views/PathwayDetailView.vue')),
         page('masuk', 'Masuk', auth, 'guest'),
         page('daftar', 'Daftar', auth, 'guest'),
+        page('kata-sandi', 'Ganti kata sandi', () => import('../views/PasswordView.vue'), 'user'),
         page('progres', 'Progres belajar', () => import('../views/ProgressView.vue'), 'user'),
         page('review-cv', 'Review CV', () => import('../views/ReviewView.vue'), 'user'),
         page('review-cv/:id', 'Hasil review', history, 'user'),

@@ -37,6 +37,7 @@ async function submit() {
 <template>
   <div class="page narrow">
     <h1>{{ register ? 'Daftar' : 'Masuk' }}</h1>
+    <p v-if="!register && route.query.changed === '1'" role="status">Kata sandi diperbarui. Masuk dengan kata sandi baru.</p>
     <form class="stack" @submit.prevent="submit">
       <label v-if="register"
         >Nama lengkap
@@ -64,9 +65,9 @@ async function submit() {
           v-model="password"
           required
           type="password"
-          :minlength="register ? 8 : 1"
+          :minlength="register ? 15 : 1"
           :autocomplete="register ? 'new-password' : 'current-password'"
-          :placeholder="register ? 'Minimal 8 karakter' : 'Masukkan kata sandi'"
+          :placeholder="register ? 'Minimal 15 karakter' : 'Masukkan kata sandi'"
         />
       </label>
       <p v-if="error" role="alert">{{ error }}</p>

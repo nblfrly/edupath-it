@@ -47,6 +47,18 @@ node tests/roadmaps.mjs
 
 Pengujian memeriksa data katalog melalui API. Ketersediaan situs tujuan perlu dicek terpisah.
 
+### Keamanan akun
+
+Volume baru menjalankan migrasi 009 otomatis. Untuk volume lama, setelah migrasi 008, jalankan perintah ini sebelum membangun ulang web. Migrasi ini membuat tabel pembatasan login dan aman dijalankan ulang.
+
+```powershell
+Get-Content database/migrations/009_auth_limits.sql | docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+```
+
+Sandi baru minimal 15 karakter dan maksimal 72 byte. Masuk dengan sandi lama lalu pilih **Ganti kata sandi** untuk memperbaruinya. Semua sesi akun perlu masuk kembali setelah perubahan.
+
+Login dan konfirmasi sandi berbagi batas lima kegagalan per akun selama sepuluh menit sejak percobaan pertama. Verifikasi yang berhasil menghapus hitungan. Sesi berakhir setelah 30 menit tanpa permintaan yang menggunakan sesi, atau 12 jam sejak login.
+
 ### Membuat akun admin
 
 Volume baru otomatis menjalankan migrasi 008. Untuk volume lama yang belum memiliki kolom `role_version`, buat cadangan lalu jalankan sekali dari PowerShell sebelum memperbarui web.

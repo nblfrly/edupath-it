@@ -15,6 +15,7 @@ return [
         'POST' => fn() => authenticate(false),
         'DELETE' => 'logout',
     ],
+    '/api/password' => ['PUT' => 'changePassword'],
     '/api/users' => ['POST' => fn() => authenticate(true)],
     '/api/catalog' => ['GET' => 'catalog'],
     '/api/progress' => ['PUT' => 'updateProgress'],
