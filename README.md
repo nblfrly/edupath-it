@@ -67,15 +67,15 @@ Get-Content database/migrations/005_review_limits.sql | docker compose exec -T d
 
 Simpan TUNNEL_TOKEN hanya di .env lokal. Jangan bagikan keluaran lengkap docker inspect atau docker compose config karena dapat memuat rahasia. Gunakan docker compose config -q untuk validasi.
 
-Gemini dibatasi tiga percobaan per akun per interval tetap 10 menit dan 50 percobaan untuk semua akun per hari UTC. Permintaan yang gagal di penyedia tetap dihitung. Review lokal tidak memakai kuota ini.
+Gemini dan Groq berbagi batas tiga percobaan per akun per interval tetap 10 menit dan 50 percobaan untuk semua akun per hari UTC. Permintaan yang gagal di penyedia tetap dihitung.
 
 ### Review CV
 
-- **Lokal** memakai aturan dan kata kunci untuk 1–3 pemeriksaan pada PDF yang teksnya bisa disalin. Mode ini bisa digunakan tanpa internet.
-- **Gemini** memeriksa apakah dokumen berupa CV, lalu menilai struktur (25%), kesesuaian jalur (25%), keterampilan dan proyek (30%), serta bahasa (20%). Hasilnya memuat alasan skor dan prioritas perbaikan.
-- Setelah pengguna setuju, server meneruskan teks CV dan informasi jalur ke Google. Jika teks terlalu sedikit, aplikasi meminta konfirmasi tambahan sebelum mengirim seluruh PDF. EduPath menyimpan hasil review tanpa menyimpan file PDF.
+Gemini dan Groq memeriksa apakah dokumen berupa CV, lalu menilai struktur (25%), kesesuaian jalur (25%), keterampilan dan proyek (30%), serta bahasa (20%). Hasilnya memuat alasan skor dan prioritas perbaikan.
 
-Gemini bersifat opsional. Isi `GEMINI_API_KEY` di `.env`, lalu jalankan `docker compose up -d --no-deps web`. Model dapat diubah melalui `GEMINI_MODEL`. Variabel Groq sudah tersedia di template, tetapi aplikasi belum menggunakan Groq.
+Setelah pengguna setuju, aplikasi mengirim teks CV dan informasi jalur ke penyedia pilihan. Jika teks kurang dari 40 karakter, aplikasi meminta izin tambahan. Gemini menerima PDF utuh, sedangkan Groq menerima gambar JPEG tiap halaman (maksimal tiga halaman). EduPath hanya menyimpan hasil review.
+
+Isi `GEMINI_API_KEY` atau `GROQ_API_KEY` di `.env` sesuai penyedia yang digunakan, lalu jalankan `docker compose up -d --no-deps web`. Model diatur melalui `GEMINI_MODEL`, `GROQ_MODEL` untuk teks dan `GROQ_VISION_MODEL` untuk gambar.
 
 ## Stack
 
@@ -308,7 +308,7 @@ docker compose ps
 
 ### 7. Demo tanpa internet dan penutupan
 
-Setelah image tersedia, putuskan Wi-Fi dan koneksi internet lain untuk gladi. Ulangi langkah 1, buka ulang beranda, simpan progres, lalu coba review lokal dengan PDF teks sintetis. Gemini dan tautan materi eksternal memerlukan internet. Opsi `--pull never` hanya mencegah pengunduhan image.
+Setelah image tersedia, putuskan Wi-Fi dan koneksi internet lain untuk gladi. Ulangi langkah 1, buka ulang beranda, simpan progres, lalu buka riwayat CV. Review baru dan tautan materi eksternal memerlukan internet. Opsi `--pull never` hanya mencegah pengunduhan image.
 
 > “Saat web dihentikan, MySQL masih bisa menjawab kueri. Saat MySQL dihentikan, PHP masih merespons. Setelah container diganti, aplikasi kembali dari image dan progres tetap ada di volume.”
 
@@ -441,7 +441,7 @@ Migrasi 003 menambahkan tabel `pathway_activity` untuk menyimpan topik terakhir.
 
 **Kartu program.** Gunakan `fee_type` untuk label gratis, berbayar, atau belum diketahui. Program berbayar dapat masuk meski penyedia belum mengumumkan nominalnya. `schedule_type` menjelaskan apakah peserta belajar mandiri atau mengikuti jadwal kelas. `deadline` dan `registration_status` menjelaskan pendaftaran. `is_active` mengatur visibilitas di direktori. Isi `verified_at` setelah memeriksa sumber resmi.
 
-**Riwayat CV.** Mode lokal mengisi satu sampai tiga kolom skor. Untuk Gemini, `score_1` menyimpan nilai akhir berbobot dan `feedback` menyimpan rincian empat kriteria. MySQL menghitung `average_score` dari kolom skor yang terisi. Saat riwayat penuh, hapus satu hasil sebelum memulai review baru.
+**Riwayat CV.** Untuk kedua penyedia, `score_1` menyimpan nilai akhir berbobot dan `feedback` menyimpan rincian empat kriteria. MySQL menghitung `average_score` dari kolom skor yang terisi. Saat riwayat penuh, hapus satu hasil sebelum memulai review baru.
 
 **Rancangan kurasi agen.** Gunakan identitas yang stabil untuk tiap angkatan. Hitung `source_key` sebagai SHA-256 biner atas kombinasi penyedia, ID program dari penyedia (atau URL kanonis), dan angkatan. Saat agen menemukan entri yang sama, perbarui `last_seen_at`. Jika isi usulan berubah, kembalikan ke `pending` dan kosongkan keputusan sebelumnya. Saat admin menyetujui usulan, simpan program, jalur terkait, dan keputusan kurasi dalam satu transaksi.
 
@@ -511,7 +511,7 @@ node tests/spa.mjs
 
 ### Tes integrasi terpisah
 
-Gunakan Docker Compose 2.24.4 atau lebih baru dan Node.js 24. Proyek edupath-test memakai port 18080 dan volume edupath-test_mysql_data. Tes membuat dua akun mahasiswa, satu admin, dan satu program uji. Gemini dinonaktifkan di web uji.
+Gunakan Docker Compose 2.24.4 atau lebih baru dan Node.js 24. Proyek edupath-test memakai port 18080 dan volume edupath-test_mysql_data. Tes membuat dua akun mahasiswa, satu admin, dan satu program uji. Gemini dan Groq dinonaktifkan di web uji.
 
 ```bash
 docker compose -p edupath-test -f compose.yaml -f tests/compose.test.yaml up -d --build --wait web

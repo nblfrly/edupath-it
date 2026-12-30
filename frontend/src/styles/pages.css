@@ -148,9 +148,16 @@ button:disabled {
 }
 
 .page .search input[type='search'] {
+  flex: 1;
   padding: 0;
   border: none;
   outline: none;
+}
+
+.search .btn {
+  flex: none;
+  min-width: 78px;
+  white-space: nowrap;
 }
 
 .search:focus-within {

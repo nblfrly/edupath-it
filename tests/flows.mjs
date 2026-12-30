@@ -50,10 +50,29 @@ console.log('OK akun, izin, progres dan login ulang')
 
 const review = {
   path: path.id,
-  count: 3,
+  method: 'groq',
+  consent: true,
   text: 'Pendidikan universitas. Proyek Linux. Skills DNS. CV test@example.test github.com 25 pengguna',
 }
-for (let i = 0; i < 5; i++) await request('reviews', 'POST', review)
+await request('reviews', 'POST', { ...review, method: 'local' }, 422)
+for (const method of ['groq', 'gemini']) {
+  await request('reviews', 'POST', { ...review, method, consent: false }, 422)
+  await request('reviews', 'POST', { ...review, method }, 503)
+}
+const scan = { path: path.id, method: 'groq', consent: true, images: ['invalid'] }
+await request('reviews', 'POST', scan, 422)
+await request('reviews', 'POST', { ...scan, pdfConsent: true }, 422)
+await request('reviews', 'POST', { ...scan, pdfConsent: true, images: Array(4).fill('x') }, 422)
+assert.deepEqual(await request('reviews'), [])
+
+compose('exec', '-T', 'web', 'php', '-r', `
+  require "/var/www/backend/bootstrap.php";
+  require "/var/www/backend/modules/reviews.php";
+  $id = query("SELECT id FROM users WHERE email=?", [$argv[1]])->fetchColumn();
+  for ($i = 0; $i < 5; $i++) {
+      saveReview($id, (int) $argv[2], ["method" => "groq", "total" => 100]);
+  }
+`, email, String(path.id))
 await request('reviews', 'POST', review, 409)
 const rows = await request('reviews')
 assert.equal(rows.length, 5)

@@ -52,7 +52,7 @@ function search() {
 <style scoped>
 form {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 1rem;
   flex-wrap: wrap;
   margin: 2rem 0;
@@ -64,5 +64,13 @@ form .search {
 }
 form select {
   max-width: 300px;
+}
+
+@media (max-width: 880px) {
+  form .search,
+  form select {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
 </style>

@@ -6,6 +6,7 @@ import { api } from '../services/api'
 import NotFoundView from './NotFoundView.vue'
 
 const route = useRoute()
+const providers = { gemini: 'Google Gemini', groq: 'Groq' }
 const priorities = { high: 'Tinggi', medium: 'Sedang', low: 'Rendah' }
 const rows = ref([])
 const loading = ref(true)
@@ -42,7 +43,7 @@ async function remove(row) {
       <p>{{ result.name }} / {{ result.created_at }}</p>
       <section class="panel">
         <h2>{{ Number(result.average_score) }} / 100</h2>
-        <p>{{ result.feedback.method === 'gemini' ? 'Google Gemini' : 'Review lokal' }} ·
+        <p>{{ providers[result.feedback.method] ?? 'Review lokal (lama)' }} ·
           {{ result.feedback.total != null ? 'Skor berbobot' : 'Rata-rata skor kriteria' }}
         </p>
         <progress :value="result.average_score" max="100" aria-label="Skor CV" />

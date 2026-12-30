@@ -126,7 +126,7 @@ function skip() {
         <p class="eyebrow">
           {{ completed(selected) ? 'Selesai' : entry ? 'Sedang dipelajari' : 'Detail topik' }}
         </p>
-        <h2>{{ selected.name }}</h2>
+        <h2 :key="selected.id" aria-live="polite">{{ selected.name }}</h2>
         <h3 v-if="reference">Latihan</h3>
         <p>{{ selected.description }}</p>
         <h3>Sumber belajar</h3>
@@ -260,6 +260,21 @@ aside {
 .topics .done {
   background: color-mix(in srgb, #27ba83 14%, var(--surface));
   border-color: #45997a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  aside h2 {
+    animation: rise 200ms ease-out;
+  }
+  .topics button {
+    transition: background-color 180ms, color 180ms, border-color 180ms;
+  }
+  .topics .done svg {
+    animation: confirm 260ms ease-out;
+  }
+}
+@keyframes confirm {
+  from { scale: 0.5; }
+  65% { scale: 1.15; }
 }
 .topics button:hover,
 .topics button[aria-pressed='true'] {

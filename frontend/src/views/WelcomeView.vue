@@ -80,6 +80,16 @@ function search() {
 
 <template>
   <section :class="isNew ? 'welcome' : 'hero'">
+    <template v-if="!isNew">
+      <svg v-for="side in ['left', 'right']" :key="side" class="trail" :class="side"
+        viewBox="0 0 200 420" aria-hidden="true">
+        <path pathLength="1" d="M154 12H76Q54 12 54 34V152Q54 174 76 174H126Q148 174 148 196V270Q148 292 126 292H44Q22 292 22 314V408" />
+        <circle cx="154" cy="12" r="5" />
+        <circle cx="54" cy="94" r="8" />
+        <circle cx="148" cy="236" r="6" />
+        <circle cx="22" cy="408" r="5" />
+      </svg>
+    </template>
     <div>
       <template v-if="isNew">
         <p class="greeting">Selamat datang, {{ firstName }}.</p>
@@ -172,6 +182,7 @@ section {
 }
 
 .hero {
+  position: relative;
   min-height: calc(100svh - var(--header-height));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -181,6 +192,63 @@ section {
   padding: 3rem 0;
   gap: 3rem;
   border-bottom: 1px solid var(--line);
+}
+
+.trail {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .trail {
+    display: block;
+    position: absolute;
+    width: min(18%, (100% - 720px) / 2);
+    top: 46%;
+    translate: 0 -50%;
+    pointer-events: none;
+    fill: none;
+    stroke: color-mix(in srgb, var(--primary) 26%, transparent);
+    stroke-width: 1.5;
+  }
+  .right {
+    right: 0;
+    rotate: 180deg;
+  }
+  .trail circle {
+    fill: var(--surface);
+    stroke: color-mix(in srgb, var(--primary) 55%, var(--surface));
+  }
+  .trail circle:nth-of-type(2) {
+    fill: var(--avatar);
+    stroke-width: 3;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trail path {
+    stroke-dasharray: 1;
+    animation: trace 1.1s ease-out both;
+  }
+  .hero h1 span,
+  .hero p,
+  .hero form,
+  .shortcuts {
+    animation: rise 420ms ease-out both;
+  }
+  .hero p { animation-delay: 60ms; }
+  .hero form { animation-delay: 110ms; }
+  .shortcuts { animation-delay: 160ms; }
+  .explore svg {
+    transition: translate 180ms ease-out;
+  }
+  .explore:hover svg {
+    translate: 0 4px;
+  }
+}
+
+@keyframes trace {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 h1 {

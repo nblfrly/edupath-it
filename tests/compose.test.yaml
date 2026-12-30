@@ -4,6 +4,7 @@ services:
       - "127.0.0.1:18080:80"
     environment:
       GEMINI_API_KEY: ""
+      GROQ_API_KEY: ""
     restart: "no"
   db:
     restart: "no"

@@ -12,7 +12,7 @@ function fail(int $status, string $code, string $message): never
 function expectFailure(array $answer, int $status): void
 {
     try {
-        parseFeedback($answer);
+        parseFeedback($answer, 'gemini');
     } catch (RuntimeException $e) {
         if ($e->getCode() === $status) {
             return;
@@ -38,7 +38,7 @@ $answer = [
     ],
 ];
 
-$result = parseFeedback($answer);
+$result = parseFeedback($answer, 'gemini');
 if ($result['total'] !== 73 || $result['suggestions'][0]['priority'] !== 'high') {
     throw new RuntimeException('Unexpected score or priority');
 }
@@ -50,7 +50,7 @@ expectFailure(['fit' => ['score' => 60]] + $answer, 502);
 expectFailure(['suggestions' => []] + $answer, 502);
 expectFailure(['strengths' => [' ']] + $answer, 502);
 
-if (count(localReview('proyek php', ['php'], 3)['checks']) !== 3) {
-    throw new RuntimeException('Local review failed');
+if (parseFeedback($answer, 'groq')['method'] !== 'groq') {
+    throw new RuntimeException('Unexpected provider');
 }
 echo "Review tests passed\n";

@@ -17,7 +17,11 @@ const router = createRouter({
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
     if (to.hash === '#jalur')
-      return { el: to.hash, top: document.querySelector('header').offsetHeight }
+      return {
+        el: to.hash,
+        top: document.querySelector('header').offsetHeight,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      }
     return { top: 0 }
   },
   routes: [

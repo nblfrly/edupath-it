@@ -100,8 +100,61 @@ a {
   }
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 9px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > .page,
+  main > .welcome {
+    animation: rise 230ms ease-out;
+  }
+
+  .btn, .outline, .theme, a.card, .careers a, .grid a.row,
+  .search, .hero form, .welcome form {
+    transition: background-color 160ms, border-color 160ms, box-shadow 180ms,
+      translate 180ms ease-out, scale 120ms;
+  }
+
+  :is(.btn, .outline):not(:disabled):active {
+    scale: 0.97;
+  }
+
+  :is(.search, .hero form, .welcome form):focus-within {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 10%, transparent);
+  }
+
+  a :is(.lucide-arrow-right, .lucide-arrow-up-right) {
+    transition: translate 180ms ease-out;
+  }
+
+  @media (hover: hover) {
+    a.card:hover,
+    .btn:not(:disabled):hover {
+      translate: 0 -2px;
+      box-shadow: 0 6px 16px #0a26681a;
+    }
+
+    :is(.careers, .grid) a:not(.card):hover {
+      border-color: var(--primary);
+    }
+
+    a:hover .lucide-arrow-up-right {
+      translate: 3px -3px;
+    }
+
+    a:hover .lucide-arrow-right {
+      translate: 4px;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *, *::before, *::after {
     transition: none !important;
+    animation: none !important;
   }
 }

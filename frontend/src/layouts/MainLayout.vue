@@ -188,6 +188,54 @@ button {
 
 .theme {
   margin-left: auto;
+  border-radius: 50%;
+}
+
+.theme:hover {
+  background: var(--avatar);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme svg {
+    animation: turn 260ms ease-out;
+  }
+  .account[open] .dropdown,
+  nav.open {
+    animation: reveal 180ms ease-out;
+    box-shadow: 0 12px 24px #09193912;
+  }
+}
+
+@keyframes turn {
+  from { rotate: -55deg; scale: 0.75; }
+}
+
+@keyframes reveal {
+  from { opacity: 0; translate: 0 -6px; }
+}
+
+@media (min-width: 901px) {
+  nav a {
+    position: relative;
+  }
+  nav a::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -7px;
+    height: 2px;
+    background: currentColor;
+    scale: 0 1;
+    transform-origin: left;
+  }
+  nav a:is(:hover, .router-link-active)::after {
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  nav a::after {
+    transition: scale 180ms ease-out;
+  }
 }
 
 .account {

@@ -8,8 +8,7 @@ import { progress } from '../services/session'
 
 const router = useRouter()
 const path = ref(progress.value[0]?.path.id ?? '')
-const count = ref(2)
-const method = ref('local')
+const method = ref('groq')
 const consent = ref(false)
 const file = ref(null)
 const busy = ref(false)
@@ -30,14 +29,39 @@ async function readPdf(pdf) {
       const content = await page.getTextContent()
       text += content.items.map((item) => item.str).join(' ') + '\n'
     }
-    return text.trim().length >= 40 ? text : ''
+    if (text.trim().length >= 40) return { text }
+    if (method.value === 'gemini') {
+      if (!confirm('Teks tidak terbaca. Kirim seluruh PDF beserta data pribadi di dalamnya ke Google Gemini?')) return
+      return { pdf: await encodePdf(pdf), pdfConsent: true }
+    }
+    if (doc.numPages > 3) {
+      throw new RangeError('Groq menerima maksimal 3 halaman pindai. Pilih Gemini untuk PDF ini.')
+    }
+    if (!confirm('Teks tidak terbaca. Kirim gambar semua halaman beserta data pribadi di dalamnya ke Groq?')) return
+    return { images: await renderPages(doc), pdfConsent: true }
   } catch (e) {
+    if (e instanceof RangeError) throw e
     throw new Error(e.name === 'PasswordException'
       ? 'Gunakan PDF tanpa kata sandi.'
       : 'PDF gagal dibuka. Periksa file atau ekspor ulang ke PDF.')
   } finally {
     await task.destroy()
   }
+}
+
+async function renderPages(doc) {
+  const canvas = document.createElement('canvas')
+  const images = []
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i)
+    const { width, height } = page.getViewport({ scale: 1 })
+    const viewport = page.getViewport({ scale: 1600 / Math.max(width, height) })
+    canvas.width = Math.round(viewport.width)
+    canvas.height = Math.round(viewport.height)
+    await page.render({ canvas, viewport }).promise
+    images.push(canvas.toDataURL('image/jpeg', 0.85).split(',')[1])
+  }
+  return images
 }
 
 function encodePdf(pdf) {
@@ -53,19 +77,10 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    const pdf = file.value.files[0]
-    const text = await readPdf(pdf)
-    const document = { text }
-    if (!text) {
-      if (method.value !== 'gemini') {
-        throw new Error('Teks terlalu sedikit untuk review lokal. Pilih Google Gemini untuk PDF gambar atau gunakan PDF dengan teks yang bisa disalin.')
-      }
-      if (!confirm('Teks tidak cukup terbaca. Kirim seluruh file PDF, termasuk gambar dan data pribadi di dalamnya, ke Google Gemini melalui server EduPath untuk review ini?')) return
-      document.pdf = await encodePdf(pdf)
-      document.pdfConsent = true
-    }
+    const document = await readPdf(file.value.files[0])
+    if (!document) return
     const result = await api('reviews', 'POST', {
-      path: path.value, count: count.value, ...document, method: method.value, consent: consent.value,
+      path: path.value, ...document, method: method.value, consent: consent.value,
     })
     await router.push('/review-cv/' + result.id)
   } catch (e) {
@@ -82,37 +97,28 @@ async function submit() {
     <form class="stack" @submit.prevent="submit">
       <label class="panel">
         <strong class="actions"><Upload :size="18" /> Unggah CV dalam PDF</strong>
-        <span class="muted">Satu dokumen, maksimal 4 MB</span>
+        <span class="muted">PDF teks atau hasil pindai, maksimal 4 MB. Groq menerima hingga 3 halaman pindai.</span>
         <input ref="file" required type="file" accept=".pdf,application/pdf" :disabled="busy" @change="consent = false" />
       </label>
-      <label
-        >Jalur tujuan
+      <label>Jalur tujuan
         <select v-model="path" required :disabled="busy" @change="consent = false">
           <option disabled value="">Pilih jalur</option>
           <option v-for="item in pathways" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
       </label>
-      <label v-if="method === 'local'"
-        >Jumlah pengecekan
-        <select v-model="count" :disabled="busy">
-          <option :value="1">1 · Kelengkapan</option>
-          <option :value="2">2 · Tambah kesesuaian jalur</option>
-          <option :value="3">3 · Tambah bukti pekerjaan</option>
-        </select>
-      </label>
       <label>Metode review
         <select v-model="method" :disabled="busy" @change="consent = false">
-          <option value="local">Lokal · Aturan dan kata kunci</option>
-          <option value="gemini">Google Gemini · Analisis AI</option>
+          <option value="groq">Groq</option>
+          <option value="gemini">Google Gemini</option>
         </select>
       </label>
-      <p v-if="method === 'gemini'" class="muted">
-        Gemini memeriksa apakah dokumen ini CV, lalu menilai struktur (25%), kesesuaian jalur (25%),
+      <p class="muted">
+        AI memeriksa apakah dokumen ini CV, lalu menilai struktur (25%), kesesuaian jalur (25%),
         keterampilan dan proyek (30%), serta bahasa (20%).
       </p>
-      <label v-if="method === 'gemini'" class="consent">
+      <label class="consent">
         <input v-model="consent" type="checkbox" required :disabled="busy" />
-        Saya setuju seluruh teks CV dan jalur tujuan dikirim ke Google Gemini.
+        Saya setuju seluruh teks CV dan jalur tujuan dikirim ke {{ method === 'groq' ? 'Groq' : 'Google Gemini' }}.
         Hapus informasi sensitif dari PDF sebelum mengunggah.
       </label>
       <small class="muted">EduPath menyimpan maksimal lima hasil review. File PDF tidak disimpan.</small>
