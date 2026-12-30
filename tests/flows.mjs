@@ -54,6 +54,9 @@ const review = {
   consent: true,
   text: 'Pendidikan universitas. Proyek Linux. Skills DNS. CV test@example.test github.com 25 pengguna',
 }
+const initialQuota = await request('reviews/quota')
+assert.equal(initialQuota.remaining, 3)
+assert.ok(initialQuota.resetIn > 0 && initialQuota.resetIn <= 600)
 await request('reviews', 'POST', { ...review, method: 'local' }, 422)
 for (const method of ['groq', 'gemini']) {
   await request('reviews', 'POST', { ...review, method, consent: false }, 422)
@@ -64,6 +67,7 @@ await request('reviews', 'POST', scan, 422)
 await request('reviews', 'POST', { ...scan, pdfConsent: true }, 422)
 await request('reviews', 'POST', { ...scan, pdfConsent: true, images: Array(4).fill('x') }, 422)
 assert.deepEqual(await request('reviews'), [])
+assert.equal((await request('reviews/quota')).remaining, 3)
 
 compose('exec', '-T', 'web', 'php', '-r', `
   require "/var/www/backend/bootstrap.php";
@@ -75,6 +79,7 @@ compose('exec', '-T', 'web', 'php', '-r', `
 `, email, String(path.id))
 await request('reviews', 'POST', review, 409)
 const rows = await request('reviews')
+assert.equal((await request('reviews/quota')).history, 5)
 assert.equal(rows.length, 5)
 assert.equal(Number(rows[0].average_score), 100)
 await request('session', 'DELETE')
@@ -87,7 +92,16 @@ await request('session', 'POST', { email, password })
 assert.equal((await request('reviews')).length, 5)
 for (const row of rows) await request('reviews', 'DELETE', { id: row.id })
 assert.equal((await request('reviews')).length, 0)
+const quota = await request('reviews/quota')
+assert.equal(quota.history, 0)
+assert.equal(quota.dailyRemaining, initialQuota.dailyRemaining)
+compose('exec', '-T', 'web', 'php', '-r', `
+  require "/var/www/backend/bootstrap.php";
+  query("UPDATE gemini_usage SET window_start=window_start-600 WHERE bucket=?", ["user:" . $argv[1]]);
+`, String(user.id))
+assert.equal((await request('reviews/quota')).remaining, 3)
 await request('session', 'DELETE')
+await request('reviews/quota', 'GET', undefined, 401)
 console.log('OK review, batas lima hasil, hapus riwayat')
 
 async function testAdmin() {

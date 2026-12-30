@@ -84,7 +84,7 @@ Get-Content database/migrations/005_review_limits.sql | docker compose exec -T d
 
 Simpan TUNNEL_TOKEN hanya di .env lokal. Jangan bagikan keluaran lengkap docker inspect atau docker compose config karena dapat memuat rahasia. Gunakan docker compose config -q untuk validasi.
 
-Gemini dan Groq berbagi batas tiga percobaan per akun per interval tetap 10 menit dan 50 percobaan untuk semua akun per hari UTC. Permintaan yang gagal di penyedia tetap dihitung.
+Setiap akun mendapat tiga review yang berhasil disimpan per interval tetap 10 menit. Menghapus riwayat tidak mengembalikan kuota. Gemini dan Groq berbagi batas 50 permintaan per hari untuk seluruh pengguna, termasuk permintaan yang gagal di penyedia. Kuota bersama kembali pukul 07.00 WIB.
 
 ### Review CV
 

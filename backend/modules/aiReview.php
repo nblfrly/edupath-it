@@ -89,12 +89,22 @@ function aiReview(string $method, string $text, string $path, array $skills, int
     if ($status === 413) {
         fail(422, 'AI_SIZE', "CV terlalu panjang untuk $provider. Ringkas isinya lalu coba lagi.");
     }
+    if (in_array($status, [401, 403, 404], true)) {
+        fail(503, 'AI_CONFIG', "Akses ke model $provider bermasalah. Pilih penyedia lain atau hubungi admin.");
+    }
     if ($status !== 200 || !$body) {
         fail(502, 'AI_ERROR', "$provider tidak tersedia. Coba lagi atau pilih penyedia lain.");
     }
     $response = json_decode($body, true);
-    $raw = $groq ? ($response['choices'][0]['message']['content'] ?? null)
-        : ($response['candidates'][0]['content']['parts'][0]['text'] ?? null);
+    $raw = $response['choices'][0]['message']['content'] ?? null;
+    if (!$groq) {
+        $raw = '';
+        foreach ($response['candidates'][0]['content']['parts'] ?? [] as $part) {
+            if (empty($part['thought'])) {
+                $raw .= $part['text'] ?? '';
+            }
+        }
+    }
     $data = is_string($raw) ? json_decode($raw, true) : null;
     return parseFeedback(is_array($data) ? $data : [], $method);
 }

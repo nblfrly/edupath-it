@@ -6,22 +6,55 @@ require_once __DIR__ . '/aiReview.php';
 
 const DAILY_REVIEW_LIMIT = 50;
 
+const PERSONAL_REVIEW_LIMIT = 3;
+const REVIEW_WINDOW = 600;
+
+function reviewQuota(): array
+{
+    $user = requireUser();
+    return quotaFor($user['id']);
+}
+
+function quotaFor(int $userId): array
+{
+    $now = time();
+    $account = "user:$userId";
+    $start = $now - $now % REVIEW_WINDOW;
+    $day = $now - $now % 86400;
+    $usage = query('SELECT bucket, attempts FROM gemini_usage
+        WHERE (bucket = ? AND window_start = ?) OR (bucket = ? AND window_start = ?)',
+        [$account, $start, 'daily', $day])->fetchAll(PDO::FETCH_KEY_PAIR);
+    return [
+        'remaining' => max(0, PERSONAL_REVIEW_LIMIT - ($usage[$account] ?? 0)),
+        'limit' => PERSONAL_REVIEW_LIMIT,
+        'resetIn' => $start + REVIEW_WINDOW - $now,
+        'dailyRemaining' => max(0, DAILY_REVIEW_LIMIT - ($usage['daily'] ?? 0)),
+        'dailyResetIn' => $day + 86400 - $now,
+        'history' => query('SELECT COUNT(*) FROM cv_reviews WHERE user_id=?', [$userId])->fetchColumn(),
+    ];
+}
+
+function incrementUsage(string $bucket, int $start): void
+{
+    query('INSERT INTO gemini_usage (bucket, window_start, attempts) VALUES (?, ?, 1)
+        ON DUPLICATE KEY UPDATE attempts = IF(window_start = ?, attempts + 1, 1), window_start = ?',
+        [$bucket, $start, $start, $start]);
+}
+
 function reserveReviewRequest(int $userId): void
 {
+    $quota = quotaFor($userId);
+    if (!$quota['remaining']) {
+        header('Retry-After: ' . $quota['resetIn']);
+        fail(429, 'ACCOUNT_LIMIT', 'Kuota akun habis. Tunggu sampai kuota diperbarui.');
+    }
     $db = database();
     $db->beginTransaction();
-    $now = time();
-    foreach ([['daily', 86400, DAILY_REVIEW_LIMIT], ["user:$userId", 600, 3]] as [$bucket, $seconds, $limit]) {
-        $start = $now - $now % $seconds;
-        query('INSERT INTO gemini_usage (bucket, window_start, attempts) VALUES (?, ?, 1)
-            ON DUPLICATE KEY UPDATE attempts = IF(window_start = ?, attempts + 1, 1), window_start = ?',
-            [$bucket, $start, $start, $start]);
-        $used = query('SELECT attempts FROM gemini_usage WHERE bucket = ?', [$bucket])->fetchColumn();
-        if ($used > $limit) {
-            $db->rollBack();
-            header('Retry-After: ' . ($start + $seconds - $now));
-            fail(429, 'REVIEW_LIMIT', 'Kuota review AI habis. Coba lagi setelah kuota diperbarui.');
-        }
+    incrementUsage('daily', intdiv(time(), 86400) * 86400);
+    if (query("SELECT attempts FROM gemini_usage WHERE bucket = 'daily'")->fetchColumn() > DAILY_REVIEW_LIMIT) {
+        $db->rollBack();
+        header('Retry-After: ' . $quota['dailyResetIn']);
+        fail(429, 'DAILY_LIMIT', 'Kuota harian EduPath habis. Coba lagi pukul 07.00 WIB.');
     }
     $db->commit();
 }
@@ -90,7 +123,12 @@ function reviewCv(): array
     if (!$skills || (!$pdf && !$images && mb_strlen($text) < 40)) {
         fail(422, 'INVALID_REVIEW', 'Periksa jalur dan pastikan teks CV terbaca.');
     }
-    if (count(reviews()) >= 5) {
+    session_write_close();
+    // MySQL melepas kunci saat koneksi permintaan ini ditutup, termasuk saat AI gagal.
+    if (query('SELECT GET_LOCK(?, 0)', ['edupath:review:' . $user['id']])->fetchColumn() != 1) {
+        fail(409, 'REVIEW_BUSY', 'Review sedang berjalan. Tunggu hasilnya di riwayat.');
+    }
+    if (query('SELECT COUNT(*) FROM cv_reviews WHERE user_id=?', [$user['id']])->fetchColumn() >= 5) {
         fail(409, 'HISTORY_FULL', 'Riwayat penuh. Hapus satu hasil terlebih dahulu.');
     }
     $name = query('SELECT name FROM pathways WHERE id=?', [$path])->fetchColumn();
@@ -109,6 +147,7 @@ function saveReview(int $userId, int $path, array $feedback): array
     query('INSERT INTO cv_reviews (user_id, pathway_id, score_1, feedback)
         VALUES (?, ?, ?, ?)', [$userId, $path, $feedback['total'], json_encode($feedback)]);
     $id = $db->lastInsertId();
+    incrementUsage("user:$userId", intdiv(time(), REVIEW_WINDOW) * REVIEW_WINDOW);
     $db->commit();
     return ['id' => $id];
 }

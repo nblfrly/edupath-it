@@ -18,6 +18,7 @@ return [
     '/api/users' => ['POST' => fn() => authenticate(true)],
     '/api/catalog' => ['GET' => 'catalog'],
     '/api/progress' => ['PUT' => 'updateProgress'],
+    '/api/reviews/quota' => ['GET' => 'reviewQuota'],
     '/api/reviews' => ['GET' => 'reviews', 'POST' => 'reviewCv', 'DELETE' => 'deleteReview'],
     '/api/admin' => ['GET' => 'dashboard'],
     '/api/admin/users' => ['GET' => 'listUsers', 'PUT' => 'changeUserRole'],

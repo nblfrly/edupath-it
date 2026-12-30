@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Upload } from '@lucide/vue'
 import { api } from '../services/api'
@@ -13,6 +13,48 @@ const consent = ref(false)
 const file = ref(null)
 const busy = ref(false)
 const error = ref('')
+const quota = ref(null)
+const now = ref(Date.now())
+let timer
+let refreshing = false
+
+const blocked = computed(() => quota.value && (
+  !quota.value.remaining || !quota.value.dailyRemaining || quota.value.history >= 5
+))
+const countdown = computed(() => {
+  const seconds = Math.max(0, Math.ceil((quota.value.resetAt - now.value) / 1000))
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+})
+
+async function loadQuota() {
+  if (refreshing) return
+  refreshing = true
+  try {
+    const data = await api('reviews/quota')
+    now.value = Date.now()
+    const seconds = data.dailyRemaining ? data.resetIn : data.dailyResetIn
+    quota.value = { ...data, resetAt: now.value + seconds * 1000 }
+  } catch {
+    quota.value = null
+  } finally {
+    refreshing = false
+  }
+}
+
+onMounted(() => {
+  loadQuota()
+  window.addEventListener('focus', loadQuota)
+  timer = setInterval(() => {
+    now.value = Date.now()
+    if (quota.value && now.value >= quota.value.resetAt) {
+      loadQuota()
+    }
+  }, 1000)
+})
+onUnmounted(() => {
+  window.removeEventListener('focus', loadQuota)
+  clearInterval(timer)
+})
 
 async function readPdf(pdf) {
   if (!pdf || pdf.size > 4 * 1024 ** 2 || pdf.type !== 'application/pdf') {
@@ -24,20 +66,24 @@ async function readPdf(pdf) {
   try {
     const doc = await task.promise
     let text = ''
-    for (let i = 1; i <= doc.numPages && text.length < 100000; i++) {
+    let scanned = false
+    for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i)
       const content = await page.getTextContent()
-      text += content.items.map((item) => item.str).join(' ') + '\n'
+      const line = content.items.map(item => item.str).join(' ').trim()
+      if (!line) scanned = true
+      text += line + '\n'
+      if (text.length > 100000) throw new RangeError('Teks CV terlalu panjang. Ringkas dokumen lalu coba lagi.')
     }
-    if (text.trim().length >= 40) return { text }
+    if (!scanned && text.trim().length >= 40) return { text }
     if (method.value === 'gemini') {
-      if (!confirm('Teks tidak terbaca. Kirim seluruh PDF beserta data pribadi di dalamnya ke Google Gemini?')) return
+      if (!confirm('Sebagian teks tidak terbaca. Kirim seluruh PDF beserta data pribadi di dalamnya ke Google Gemini?')) return
       return { pdf: await encodePdf(pdf), pdfConsent: true }
     }
     if (doc.numPages > 3) {
       throw new RangeError('Groq menerima maksimal 3 halaman pindai. Pilih Gemini untuk PDF ini.')
     }
-    if (!confirm('Teks tidak terbaca. Kirim gambar semua halaman beserta data pribadi di dalamnya ke Groq?')) return
+    if (!confirm('Sebagian teks tidak terbaca. Kirim gambar semua halaman beserta data pribadi di dalamnya ke Groq?')) return
     return { images: await renderPages(doc), pdfConsent: true }
   } catch (e) {
     if (e instanceof RangeError) throw e
@@ -74,6 +120,7 @@ function encodePdf(pdf) {
 }
 
 async function submit() {
+  if (busy.value || blocked.value) return
   busy.value = true
   error.value = ''
   try {
@@ -84,7 +131,8 @@ async function submit() {
     })
     await router.push('/review-cv/' + result.id)
   } catch (e) {
-    error.value = e.message
+    await loadQuota()
+    error.value = blocked.value ? '' : e.message
   } finally {
     busy.value = false
   }
@@ -94,6 +142,16 @@ async function submit() {
 <template>
   <div class="page narrow">
     <h1>Review CV</h1>
+    <div v-if="quota" class="quota">
+      <span v-if="quota.remaining">Sisa kuota akun <strong>{{ quota.remaining }} dari {{ quota.limit }}</strong></span>
+      <strong v-else>Kuota akun habis</strong>
+      <span v-if="quota.dailyRemaining">Diperbarui dalam {{ countdown }}</span>
+      <span v-else>Kuota harian EduPath habis hingga pukul 07.00 WIB.</span>
+    </div>
+    <p v-else class="muted">Kuota diperiksa saat kamu mulai review.</p>
+    <p v-if="quota?.history >= 5" role="status">
+      Riwayat penuh. <RouterLink class="link" to="/riwayat">Hapus satu hasil</RouterLink> untuk melanjutkan.
+    </p>
     <form class="stack" @submit.prevent="submit">
       <label class="panel">
         <strong class="actions"><Upload :size="18" /> Unggah CV dalam PDF</strong>
@@ -121,15 +179,26 @@ async function submit() {
         Saya setuju seluruh teks CV dan jalur tujuan dikirim ke {{ method === 'groq' ? 'Groq' : 'Google Gemini' }}.
         Hapus informasi sensitif dari PDF sebelum mengunggah.
       </label>
-      <small class="muted">EduPath menyimpan maksimal lima hasil review. File PDF tidak disimpan.</small>
+      <small class="muted">Hanya hasil yang tersimpan mengurangi kuota akun. EduPath menyimpan maksimal lima hasil dan tidak menyimpan PDF.</small>
       <p role="alert" v-if="error">{{ error }}</p>
-      <button class="btn" :disabled="busy">{{ busy ? 'Memeriksa…' : 'Mulai review' }}</button>
+      <button class="btn" :disabled="busy || blocked">{{ busy ? 'Memeriksa…' : 'Mulai review' }}</button>
       <RouterLink class="link" to="/riwayat">Riwayat review</RouterLink>
     </form>
   </div>
 </template>
 
 <style scoped>
+.quota {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 1rem;
+}
+.quota strong { color: var(--primary); }
 .stack .consent {
   display: flex;
   align-items: baseline;
