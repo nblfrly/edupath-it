@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Menu, Moon, Sun, X } from '@lucide/vue'
-import { user } from '../services/session'
+import { user, isAdmin } from '../services/session'
 import { api } from '../services/api'
 
 const route = useRoute()
@@ -80,7 +80,7 @@ function closeMenu() {
         <RouterLink v-else class="mobile-register" to="/daftar">Daftar</RouterLink>
         <template v-if="user">
           <RouterLink class="mobile-register" to="/riwayat">Riwayat review</RouterLink>
-          <RouterLink v-if="user.role === 'admin'" class="mobile-register" to="/admin"
+          <RouterLink v-if="isAdmin" class="mobile-register" to="/admin"
             >Admin</RouterLink
           >
           <button class="bare mobile-register" @click="logout">Keluar</button>
@@ -106,7 +106,7 @@ function closeMenu() {
           <strong>{{ names[0] }}</strong>
         </summary>
         <div class="dropdown">
-          <RouterLink v-if="user.role === 'admin'" to="/admin">Dashboard admin</RouterLink>
+          <RouterLink v-if="isAdmin" to="/admin">Dashboard admin</RouterLink>
           <RouterLink to="/riwayat">Riwayat review</RouterLink>
           <button class="bare" @click="logout">Keluar</button>
         </div>

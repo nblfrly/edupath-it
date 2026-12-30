@@ -17,8 +17,9 @@ try {
     $db = require dirname(__DIR__) . '/config/database.php';
     $password = bin2hex(random_bytes(18));
     $hash = password_hash($password, PASSWORD_DEFAULT);
-    $stmt = $db->prepare("INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, 'admin')");
-    $stmt->execute(['Admin EduPath', $email, $hash]);
+    $super = ($argv[2] ?? '') === '--super';
+    $stmt = $db->prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)');
+    $stmt->execute([$super ? 'Super Admin' : 'Admin EduPath', $email, $hash, $super ? 'super_admin' : 'admin']);
 } catch (PDOException $e) {
     fwrite(STDERR, ($e->errorInfo[1] ?? null) === 1062
         ? "Email sudah terdaftar. Akun lama tidak diubah.\n"

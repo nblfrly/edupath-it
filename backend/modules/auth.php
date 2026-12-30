@@ -13,7 +13,7 @@ function profile(): ?array
         return null;
     }
 
-    $user = query('SELECT id, name, role FROM users WHERE id = ?', [$id])->fetch();
+    $user = sessionUser();
     if (!$user) {
         unset($_SESSION['user']);
         return null;
@@ -59,13 +59,13 @@ function authenticate(bool $register): array
         }
     }
 
-    $user = query('SELECT id, password_hash FROM users WHERE email = ?', [$email])->fetch();
+    $user = query('SELECT id, role_version, password_hash FROM users WHERE email = ?', [$email])->fetch();
     if (!$user || !password_verify($password, $user['password_hash'] ?? '')) {
         fail(401, 'INVALID_LOGIN', 'Email atau kata sandi salah.');
     }
     startSession();
     session_regenerate_id(true);
-    $_SESSION = ['user' => ['id' => $user['id']]];
+    $_SESSION = ['user' => ['id' => $user['id']], 'role_version' => $user['role_version']];
     return ['user' => profile()];
 }
 

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/aiReview.php';
 
+const DAILY_REVIEW_LIMIT = 50;
+
 function reserveReviewRequest(int $userId): void
 {
     $db = database();
     $db->beginTransaction();
     $now = time();
-    foreach ([['daily', 86400, 50], ["user:$userId", 600, 3]] as [$bucket, $seconds, $limit]) {
+    foreach ([['daily', 86400, DAILY_REVIEW_LIMIT], ["user:$userId", 600, 3]] as [$bucket, $seconds, $limit]) {
         $start = $now - $now % $seconds;
         query('INSERT INTO gemini_usage (bucket, window_start, attempts) VALUES (?, ?, 1)
             ON DUPLICATE KEY UPDATE attempts = IF(window_start = ?, attempts + 1, 1), window_start = ?',

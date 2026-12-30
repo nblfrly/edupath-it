@@ -14,14 +14,6 @@ function catalog(): array
     return compact('paths', 'topics', 'programs', 'links');
 }
 
-function dashboard(): array
-{
-    requireUser('admin');
-    return query("SELECT (SELECT COUNT(*) FROM programs WHERE is_active) AS programs,
-        (SELECT COUNT(*) FROM pathways WHERE is_active) AS paths,
-        (SELECT COUNT(*) FROM program_candidates WHERE status = 'pending') AS pending")->fetch();
-}
-
 function programDetails(array $input): array
 {
     $fields = [];

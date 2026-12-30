@@ -21,14 +21,32 @@ function startSession(): void
     }
 }
 
+function sessionUser(): ?array
+{
+    $id = $_SESSION['user']['id'] ?? null;
+    if (!$id) {
+        return null;
+    }
+    $user = query('SELECT id, name, role, role_version FROM users WHERE id = ?', [$id])->fetch();
+    if (!$user || ($_SESSION['role_version'] ?? 0) !== $user['role_version']) {
+        $_SESSION = [];
+        return null;
+    }
+    unset($user['role_version']);
+    return $user;
+}
+
 function requireUser(?string $role = null): array
 {
     startSession();
-    $user = $_SESSION['user'] ?? null;
+    $user = sessionUser();
     if (!isset($user['id'], $user['role'])) {
         fail(401, 'UNAUTHENTICATED', 'Silakan masuk terlebih dahulu.');
     }
 
+    if ($role === 'admin' && $user['role'] === 'super_admin') {
+        return $user;
+    }
     if ($role !== null && $user['role'] !== $role) {
         fail(403, 'FORBIDDEN', 'Akses ditolak.');
     }

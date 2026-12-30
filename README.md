@@ -49,6 +49,23 @@ Pengujian memeriksa data katalog melalui API. Ketersediaan situs tujuan perlu di
 
 ### Membuat akun admin
 
+Volume baru otomatis menjalankan migrasi 008. Untuk volume lama yang belum memiliki kolom `role_version`, buat cadangan lalu jalankan sekali dari PowerShell sebelum memperbarui web.
+
+```powershell
+Get-Content database/migrations/008_super_admin.sql | docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+docker compose up -d --build --no-deps web
+```
+
+Untuk membuat Super Admin pertama pada instalasi baru, jalankan perintah berikut di terminal privat.
+
+```bash
+docker compose exec web php /var/www/backend/cli/create-admin.php pemilik@example.test --super
+```
+
+Simpan kata sandi yang ditampilkan sekali. Untuk menambah admin berikutnya, minta calon admin mendaftar. Buka **Dashboard admin → Kelola pengguna**, cari email, pilih **Jadikan Admin**, lalu konfirmasi dengan kata sandi Super Admin. Pilih **Cabut akses** untuk mengembalikan peran pengguna. Setiap perubahan peran mengharuskan akun terkait masuk ulang.
+
+#### Membuat admin biasa lewat terminal
+
 Setelah web dan database siap, ganti alamat contoh dengan email baru. Jalankan di terminal privat tanpa berbagi layar.
 
 ```bash

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../services/api'
-import { user } from '../services/session'
+import { user, isAdmin } from '../services/session'
 
 const route = useRoute()
 const router = useRouter()
@@ -24,7 +24,7 @@ async function submit() {
     })
     user.value = result.user
     const target = route.query.next
-    const home = user.value.role === 'admin' ? '/admin' : '/'
+    const home = isAdmin.value ? '/admin' : '/'
     await router.replace(typeof target === 'string' && /^\/[a-z]/.test(target) ? target : home)
   } catch (e) {
     error.value = e.message

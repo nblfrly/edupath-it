@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pathways, programs, loadCatalog } from '../services/catalog'
 import { api } from '../services/api'
@@ -7,7 +7,6 @@ import NotFoundView from './NotFoundView.vue'
 
 const route = useRoute()
 const router = useRouter()
-const stats = ref(null)
 const term = ref('')
 const error = ref('')
 const busy = ref(false)
@@ -39,15 +38,6 @@ const filtered = computed(() =>
   ),
 )
 
-onMounted(async () => {
-  if (route.path !== '/admin') return
-  try {
-    stats.value = await api('admin')
-  } catch (e) {
-    error.value = e.message
-  }
-})
-
 function confirmDelete(program) {
   target.value = program
   dialog.value.showModal()
@@ -74,23 +64,7 @@ async function save(remove = false) {
 <template>
   <div class="page" :class="{ narrow: route.path !== '/admin/program' }">
     <p v-if="error" role="alert">{{ error }}</p>
-    <template v-if="route.path === '/admin'">
-      <h1>Dashboard admin</h1>
-      <p>Kelola katalog EduPath IT.</p>
-      <section v-if="stats">
-        <div class="row">
-          Program aktif <strong>{{ stats.programs }}</strong>
-        </div>
-        <div class="row">
-          Jalur karier <strong>{{ stats.paths }}</strong>
-        </div>
-        <div class="row">
-          Menunggu kurasi <strong>{{ stats.pending }}</strong>
-        </div>
-      </section>
-      <RouterLink class="btn" to="/admin/program">Kelola program</RouterLink>
-    </template>
-    <template v-else-if="route.path === '/admin/program'">
+    <template v-if="route.path === '/admin/program'">
       <RouterLink class="link" to="/admin">← Dashboard admin</RouterLink>
       <div class="sec-h">
         <h1>Kelola program</h1>

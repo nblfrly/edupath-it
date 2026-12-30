@@ -6,6 +6,8 @@ require_once __DIR__ . '/modules/auth.php';
 require_once __DIR__ . '/modules/catalog.php';
 require_once __DIR__ . '/modules/progress.php';
 require_once __DIR__ . '/modules/reviews.php';
+require_once __DIR__ . '/modules/dashboard.php';
+require_once __DIR__ . '/modules/users.php';
 
 return [
     '/api/session' => [
@@ -18,6 +20,7 @@ return [
     '/api/progress' => ['PUT' => 'updateProgress'],
     '/api/reviews' => ['GET' => 'reviews', 'POST' => 'reviewCv', 'DELETE' => 'deleteReview'],
     '/api/admin' => ['GET' => 'dashboard'],
+    '/api/admin/users' => ['GET' => 'listUsers', 'PUT' => 'changeUserRole'],
     '/api/admin/programs' => ['POST' => 'saveProgram', 'PUT' => 'saveProgram', 'DELETE' => 'archiveProgram'],
     '/api/health' => [
         'GET' => static fn(): array => ['status' => 'ok', 'service' => 'web'],

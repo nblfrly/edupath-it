@@ -100,6 +100,16 @@ async function testAdmin() {
     password: secret,
   })
   const stats = await request('admin')
+  await request('admin/users', 'GET', undefined, 403)
+  await request('admin/users', 'PUT', {}, 403)
+  assert.equal(stats.registrations.length, 30)
+  assert.ok(stats.registrations.at(-1).count >= 2)
+  assert.ok(stats.recent.length <= 5)
+  assert.ok(stats.recent.every(person => !('email' in person) && !('password_hash' in person)))
+  assert.equal(stats.roadmaps.length, stats.paths)
+  assert.ok(stats.roadmaps.find(row => row.slug === path.slug).learners >= 1)
+  assert.ok(stats.reviews.total >= stats.reviews.groq + stats.reviews.gemini)
+  assert.ok(stats.used >= 0 && stats.used <= stats.limit)
   const item = {
     title: email,
     category: 'Uji',
@@ -108,6 +118,7 @@ async function testAdmin() {
     paths: [path.id],
     description: 'Data pengujian otomatis',
     registration_status: 'open',
+    deadline: stats.registrations.at(-1).date,
     source_url: 'https://example.org/',
     location: 'Yogyakarta',
     duration_label: '8 minggu',
@@ -117,6 +128,7 @@ async function testAdmin() {
     fee_currency: 'IDR',
   }
   const { id } = await request('admin/programs', 'POST', item)
+  assert.ok((await request('admin')).deadlines.some(entry => entry.id == id))
   await request('admin/programs', 'PUT', { ...item, id, mode: 'hybrid' })
   const updated = (await request('catalog')).programs.find((p) => p.id === id)
   assert.equal(updated.mode, 'hybrid')
@@ -126,9 +138,34 @@ async function testAdmin() {
   }
   await request('admin/programs', 'PUT', { ...item, id, fee_amount: -1 }, 422)
   await request('admin/programs', 'DELETE', { id })
-  assert.equal((await request('admin')).programs, stats.programs)
+  const after = await request('admin')
+  assert.equal(after.programs, stats.programs)
+  assert.ok(!after.deadlines.some(entry => entry.id == id))
   await request('session', 'DELETE')
   console.log('OK admin dan katalog')
 }
 
 await testAdmin()
+
+const owner = 'super-' + email
+const secret = compose('exec', '-T', 'web', 'php', '/var/www/backend/cli/create-admin.php', owner, '--super').split('\n').at(-1)
+const { user: superAdmin } = await request('session', 'POST', { email: owner, password: secret })
+const ownerCookie = cookie
+const accounts = await request('admin/users')
+assert.ok(accounts.every(person => !('password_hash' in person)))
+const change = { id: user.id, role: 'admin', password: secret }
+await request('admin/users', 'PUT', { ...change, password: 'wrong' }, 403)
+await request('admin/users', 'PUT', { ...change, id: superAdmin.id }, 422)
+await request('admin/users', 'PUT', { ...change, role: 'super_admin' }, 422)
+await request('admin/users', 'PUT', change)
+cookie = ''
+await request('session', 'POST', { email, password })
+await request('admin')
+const promotedCookie = cookie
+cookie = ownerCookie
+await request('admin/users', 'PUT', { ...change, role: 'user' })
+cookie = promotedCookie
+await request('admin', 'GET', undefined, 401)
+await request('session', 'POST', { email, password })
+await request('admin', 'GET', undefined, 403)
+console.log('OK konfirmasi, promosi, pencabutan dan pembatalan sesi')

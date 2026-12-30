@@ -3,6 +3,7 @@ import { api } from './api'
 import { pathways } from './catalog'
 
 export const user = ref(null)
+export const isAdmin = computed(() => ['admin', 'super_admin'].includes(user.value?.role))
 export const progress = computed(() =>
   (user.value?.progress ?? []).flatMap((entry) => {
     const path = pathways.find((item) => item.id === entry.pathway_id)
